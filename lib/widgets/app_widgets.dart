@@ -32,7 +32,7 @@ class AppShell extends StatefulWidget {
   final List<AppDestination> destinations;
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
-  final VoidCallback onSignOut;
+  final Future<void> Function() onSignOut;
   final Widget child;
 
   @override
@@ -40,6 +40,21 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  Future<void> _signOut() async {
+    try {
+      await widget.onSignOut();
+    } catch (error, stackTrace) {
+      debugPrint('Sign out error: $error');
+      debugPrintStack(stackTrace: stackTrace, label: 'Sign out stack');
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to sign out. Please retry.')),
+      );
+    }
+  }
+
   Future<void> _showMore(BuildContext context) async {
     final options = widget.destinations
         .asMap()
@@ -79,8 +94,9 @@ class _AppShellState extends State<AppShell> {
             title: Text(widget.title),
             actions: [
               IconButton(
+                key: const ValueKey('app-sign-out'),
                 tooltip: 'Sign out',
-                onPressed: widget.onSignOut,
+                onPressed: _signOut,
                 icon: const Icon(Icons.logout),
               ),
               const SizedBox(width: 8),

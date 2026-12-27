@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skillsight/models/app_user.dart';
 import 'package:skillsight/models/test_result.dart';
 import 'package:skillsight/models/demo_job.dart';
+import 'package:skillsight/models/project.dart';
 
 void main() {
   group('AppUser', () {
@@ -216,6 +217,24 @@ void main() {
       expect(job.requiredSkills, ['JavaScript']);
       expect(job.deadline, deadline);
       expect(job.isDemo, isTrue);
+    });
+  });
+
+  group('Project', () {
+    test('fromMap reads the project posting fields', () {
+      final deadline = DateTime.utc(2030, 1, 2);
+      final project = Project.fromMap({
+        'hrId': 'hr-1',
+        'title': 'SkillSight project',
+        'description': 'Build a small feature.',
+        'requiredSkills': ['JavaScript', 'SQL'],
+        'deadline': deadline,
+      }, 'project-1');
+
+      expect(project.id, 'project-1');
+      expect(project.hrId, 'hr-1');
+      expect(project.requiredSkills, ['JavaScript', 'SQL']);
+      expect(project.deadline, deadline);
     });
   });
 }

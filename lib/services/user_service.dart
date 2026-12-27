@@ -4,11 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_user.dart';
 
 class UserService {
-  UserService({
-    FirebaseAuth? auth,
-    FirebaseFirestore? firestore,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+  UserService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
@@ -40,9 +38,23 @@ class UserService {
       ..remove('role')
       ..remove('verifiedSkills');
 
-    await _firestore.collection('users').doc(uid).set(
-          safeUpdates,
-          SetOptions(merge: true),
-        );
+    if (safeUpdates['hrVisible'] == false) {
+      final interests = await _firestore
+          .collectionGroup('interests')
+          .where('studentId', isEqualTo: uid)
+          .get();
+      for (var start = 0; start < interests.docs.length; start += 450) {
+        final batch = _firestore.batch();
+        for (final interest in interests.docs.skip(start).take(450)) {
+          batch.delete(interest.reference);
+        }
+        await batch.commit();
+      }
+    }
+
+    await _firestore
+        .collection('users')
+        .doc(uid)
+        .set(safeUpdates, SetOptions(merge: true));
   }
 }

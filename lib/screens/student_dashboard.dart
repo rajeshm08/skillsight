@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 import '../models/app_user.dart';
 import '../services/user_service.dart';
 import 'student/jobs_page.dart';
+import 'student/mcq_skill_test_page.dart';
+import 'student/javascript_skill_test_page.dart';
 import 'student/my_skills_page.dart';
 import 'student/profile_page.dart';
 import 'student/skill_map_page.dart';
 import 'student/skill_test_page.dart';
 import 'student/student_home_page.dart';
 import 'student/study_guide_page.dart';
+import '../data/seed.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/page_state.dart';
 
@@ -69,6 +72,26 @@ class _StudentDashboardState extends State<StudentDashboard> {
     });
   }
 
+  void _startStarterTest(String skill) {
+    if (skill == 'JavaScript') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const JavascriptSkillTestPage(),
+        ),
+      );
+      return;
+    }
+    final test = mcqSkillTests.where((test) => test.skill == skill);
+    if (test.isEmpty) {
+      throw StateError('No starter test is available for $skill.');
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => McqSkillTestPage(test: test.first),
+      ),
+    );
+  }
+
   Widget _pageForIndex(int index, AppUser user) {
     switch (index) {
       case 0:
@@ -76,11 +99,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
           user: user,
           onOpenJobs: () => _selectDestination(1),
           onLearnNext: () => _selectDestination(6),
+          onStartStarterTest: _startStarterTest,
         );
       case 1:
-        return JobsPage(
-          onTakeTest: () => _selectDestination(2),
-        );
+        return JobsPage(onTakeTest: () => _selectDestination(2));
       case 2:
         return const SkillTestPage();
       case 3:
@@ -91,13 +113,9 @@ class _StudentDashboardState extends State<StudentDashboard> {
       case 4:
         return ProfilePage(user: user);
       case 5:
-        return SkillMapPage(
-          onTakeTest: () => _selectDestination(2),
-        );
+        return SkillMapPage(onTakeTest: () => _selectDestination(2));
       case 6:
-        return StudyGuidePage(
-          onTakeTest: () => _selectDestination(2),
-        );
+        return StudyGuidePage(onTakeTest: () => _selectDestination(2));
       default:
         return ProfilePage(user: user);
     }

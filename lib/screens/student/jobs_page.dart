@@ -11,6 +11,7 @@ import '../../services/user_service.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 import 'job_guide_screen.dart';
+import 'project_connect_page.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key, required this.onTakeTest});
@@ -120,83 +121,84 @@ class _JobsPageState extends State<JobsPage> {
                   ..sort((a, b) => b.match.compareTo(a.match));
 
             return DefaultTabController(
-              length: 2,
+              length: 3,
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
                   const PageHeader(
                     title: 'Jobs',
-                    subtitle:
-                        'Explore listings by skill match or your interests.',
+                    subtitle: 'Explore listings and connect with HR projects.',
                   ),
-                  const Chip(label: Text('Demo data')),
-                  const SizedBox(height: 16),
-                  TextField(
-                    decoration: const InputDecoration(
-                      labelText: 'Search title, company, or location',
-                      prefixIcon: Icon(Icons.search),
+                  if (_selectedJobTab != 2) ...[
+                    const Chip(label: Text('Demo data')),
+                    const SizedBox(height: 16),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Search title, company, or location',
+                        prefixIcon: Icon(Icons.search),
+                      ),
+                      onChanged: (value) => setState(() {
+                        _query = value;
+                      }),
                     ),
-                    onChanged: (value) => setState(() {
-                      _query = value;
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      SizedBox(
-                        width: 220,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _type,
-                          decoration: const InputDecoration(
-                            labelText: 'Type',
-                            border: OutlineInputBorder(),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        SizedBox(
+                          width: 220,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _type,
+                            decoration: const InputDecoration(
+                              labelText: 'Type',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: const ['All', 'internship', 'job']
+                                .map(
+                                  (type) => DropdownMenuItem(
+                                    value: type,
+                                    child: Text(type),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() {
+                                  _type = value;
+                                });
+                              }
+                            },
                           ),
-                          items: const ['All', 'internship', 'job']
-                              .map(
-                                (type) => DropdownMenuItem(
-                                  value: type,
-                                  child: Text(type),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() {
-                                _type = value;
-                              });
-                            }
-                          },
                         ),
-                      ),
-                      SizedBox(
-                        width: 220,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _location,
-                          decoration: const InputDecoration(
-                            labelText: 'Location',
-                            border: OutlineInputBorder(),
+                        SizedBox(
+                          width: 220,
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _location,
+                            decoration: const InputDecoration(
+                              labelText: 'Location',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: ['All', ...locations]
+                                .map(
+                                  (location) => DropdownMenuItem(
+                                    value: location,
+                                    child: Text(location),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() {
+                                  _location = value;
+                                });
+                              }
+                            },
                           ),
-                          items: ['All', ...locations]
-                              .map(
-                                (location) => DropdownMenuItem(
-                                  value: location,
-                                  child: Text(location),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() {
-                                _location = value;
-                              });
-                            }
-                          },
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TabBar(
                     onTap: (index) => setState(() {
@@ -205,23 +207,26 @@ class _JobsPageState extends State<JobsPage> {
                     tabs: [
                       Tab(text: 'Matches my skills'),
                       Tab(text: 'Matches my interests'),
+                      Tab(text: 'HR projects'),
                     ],
                   ),
                   const SizedBox(height: 16),
                   SizedBox(
                     height: 560,
-                    child: _JobList(
-                      items: _selectedJobTab == 0
-                          ? skillMatches
-                          : interestMatches,
-                      verifiedSkills: user.verifiedSkills,
-                      skillTab: _selectedJobTab == 0,
-                      onTakeTest: widget.onTakeTest,
-                      selectedJobId: _selectedJobId,
-                      onSelectJob: (job) => setState(() {
-                        _selectedJobId = job.id;
-                      }),
-                    ),
+                    child: _selectedJobTab == 2
+                        ? ProjectConnectPage(user: user)
+                        : _JobList(
+                            items: _selectedJobTab == 0
+                                ? skillMatches
+                                : interestMatches,
+                            verifiedSkills: user.verifiedSkills,
+                            skillTab: _selectedJobTab == 0,
+                            onTakeTest: widget.onTakeTest,
+                            selectedJobId: _selectedJobId,
+                            onSelectJob: (job) => setState(() {
+                              _selectedJobId = job.id;
+                            }),
+                          ),
                   ),
                 ],
               ),

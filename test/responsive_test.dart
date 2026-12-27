@@ -77,7 +77,7 @@ void main() {
             destinations: _destinations,
             selectedIndex: 0,
             onDestinationSelected: (_) {},
-            onSignOut: () {},
+            onSignOut: () async {},
             child: ListView(
               padding: EdgeInsets.all(24),
               children: [

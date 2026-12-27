@@ -11,7 +11,9 @@ import 'package:skillsight/data/practical_tasks.dart';
 import 'package:skillsight/data/seed.dart';
 import 'package:skillsight/data/skills.dart';
 import 'package:skillsight/domain/test_logic.dart';
+import 'package:skillsight/domain/strength_discovery.dart';
 import 'package:skillsight/main.dart' as app;
+import 'package:skillsight/services/user_service.dart';
 import 'package:skillsight/widgets/proof_card.dart';
 import 'package:web/web.dart' as web;
 
@@ -86,6 +88,36 @@ void main() {
     await _pumpUntil(tester, find.byTooltip('Sign out'));
     await _selectStudentDestination(tester, 'Profile');
     await _completeOnboarding(tester);
+    await _checkNoFlutterException(tester);
+
+    await _selectStudentDestination(tester, 'Home');
+    await _pumpUntil(
+      tester,
+      find.byKey(const ValueKey('start-strength-discovery')),
+    );
+    await _tap(tester, find.byKey(const ValueKey('start-strength-discovery')));
+    for (var index = 0; index < strengthPuzzles.length; index++) {
+      final puzzle = strengthPuzzles[index];
+      await _pumpUntil(
+        tester,
+        find.textContaining('Puzzle ${index + 1} of 12'),
+      );
+      await _tap(tester, find.text(puzzle.options[puzzle.correctIndex]).last);
+      await tester.pumpAndSettle();
+      await _tap(
+        tester,
+        find.text(
+          index == strengthPuzzles.length - 1 ? 'See suggestions' : 'Next',
+        ),
+      );
+    }
+    await _pumpUntil(tester, find.text('Logic · 3/3 correct'));
+    await _pumpUntil(tester, find.text('Design · 3/3 correct'));
+    await _tap(tester, find.byKey(const ValueKey('starter-test-Logic')));
+    await _pumpUntil(tester, find.textContaining('Question 1 of 10'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await _pumpUntil(tester, find.text('Discover My Strength'));
     await _checkNoFlutterException(tester);
 
     await _selectStudentDestination(tester, 'Skill Test');
@@ -362,6 +394,140 @@ function solve(input) {
     await _tap(tester, find.text('HR'));
     await _enterLogin(tester, email: _seededHrEmail, password: _seededPassword);
     await _tap(tester, find.text('Sign in'));
+    await _pumpUntil(tester, find.text('Find students'));
+
+    final projectTitle =
+        'Integration project ${DateTime.now().millisecondsSinceEpoch}';
+    await _tap(tester, find.text('Projects').first);
+    await _pumpUntil(tester, find.text('Post project'));
+    await _tap(tester, find.byKey(const ValueKey('create-project')));
+    await _pumpUntil(tester, find.text('Post a project'));
+    await _enterText(
+      tester,
+      find.byKey(const ValueKey('project-title')),
+      projectTitle,
+    );
+    await _enterText(
+      tester,
+      find.byKey(const ValueKey('project-description')),
+      'Build a practical data dashboard.',
+    );
+    await _tap(tester, find.widgetWithText(FilterChip, 'JavaScript'));
+    await _tap(tester, find.widgetWithText(FilterChip, 'SQL'));
+    await _tap(tester, find.byKey(const ValueKey('save-project')));
+    await _pumpUntilMissing(tester, find.text('Post a project'));
+    await _pumpUntil(tester, find.text(projectTitle));
+    await _pumpUntil(
+      tester,
+      find.text('No students have expressed interest yet.'),
+    );
+
+    final projectSignOut = find.byKey(const ValueKey('app-sign-out'));
+    final signOutAction = tester.widget<IconButton>(projectSignOut).onPressed;
+    expect(signOutAction, isNotNull);
+    signOutAction!();
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    expect(
+      FirebaseAuth.instance.currentUser,
+      isNull,
+      reason: 'The HR sign-out action should end the session from Projects.',
+    );
+    await _pumpUntil(tester, find.text('Sign in'));
+    await _tap(tester, find.text('Student'));
+    await _enterLogin(tester, email: email, password: _seededPassword);
+    final studentSignInButton = find.widgetWithText(FilledButton, 'Sign in');
+    final studentSignIn = tester
+        .widget<FilledButton>(studentSignInButton)
+        .onPressed;
+    expect(studentSignIn, isNotNull);
+    studentSignIn!();
+    await _pumpUntil(tester, find.byTooltip('Sign out'));
+    await _scrollToText(tester, find.text('View all jobs'));
+    await _tap(tester, find.text('View all jobs'));
+    await _pumpUntil(tester, find.text('Matches my skills'));
+    await _tap(tester, find.text('HR projects'));
+    await _scrollToText(tester, find.text(projectTitle));
+    final projectId = await FirebaseFirestore.instance
+        .collection('projects')
+        .where('title', isEqualTo: projectTitle)
+        .get()
+        .then((snapshot) => snapshot.docs.single.id);
+    final interestButton = find.byKey(ValueKey('project-interest-$projectId'));
+    final interestLabel = find.descendant(
+      of: interestButton,
+      matching: find.text('Interested'),
+    );
+    final withdrawInterestLabel = find.descendant(
+      of: interestButton,
+      matching: find.text('Withdraw interest'),
+    );
+    await _pumpUntil(tester, interestLabel);
+    await _tap(tester, interestButton);
+    await _pumpUntil(tester, withdrawInterestLabel);
+
+    await UserService().updateProfile({'hrVisible': false});
+    await _pumpUntil(
+      tester,
+      find.textContaining('Turn on HR visibility in Profile'),
+    );
+    await _scrollToText(tester, interestLabel);
+    expect(tester.widget<FilledButton>(interestButton).onPressed, isNull);
+
+    await UserService().updateProfile({'hrVisible': true});
+    await _pumpUntil(tester, interestLabel);
+    await _tap(tester, interestButton);
+    await _pumpUntil(tester, withdrawInterestLabel);
+    await _tap(tester, interestButton);
+    await _pumpUntil(tester, interestLabel);
+    await _tap(tester, interestButton);
+    await _pumpUntil(tester, withdrawInterestLabel);
+    await _checkNoFlutterException(tester);
+
+    final studentSignOutButton = find.byKey(const ValueKey('app-sign-out'));
+    final studentSignOut = tester
+        .widget<IconButton>(studentSignOutButton)
+        .onPressed;
+    expect(studentSignOut, isNotNull);
+    studentSignOut!();
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    expect(FirebaseAuth.instance.currentUser, isNull);
+    await _pumpUntil(tester, find.text('Sign in'));
+    await _tap(tester, find.text('HR'));
+    await _enterLogin(tester, email: _seededHrEmail, password: _seededPassword);
+    await _tap(tester, find.text('Sign in'));
+    await _pumpUntil(tester, find.text('Find students'));
+    await _tap(tester, find.text('Projects').first);
+    await _scrollToText(tester, find.text(projectTitle));
+    final hrProjectCard = find.byKey(ValueKey('hr-project-$projectId'));
+    await _pumpUntil(
+      tester,
+      find.descendant(
+        of: hrProjectCard,
+        matching: find.text('Interested students (1)'),
+      ),
+    );
+    await _pumpUntil(
+      tester,
+      find.descendant(
+        of: hrProjectCard,
+        matching: find.text('Integration Student'),
+      ),
+    );
+    await _pumpUntil(
+      tester,
+      find.descendant(
+        of: hrProjectCard,
+        matching: find.text('Proof Card · JavaScript'),
+      ),
+    );
+    expect(find.text('Verified (practical)'), findsWidgets);
+    await _tap(tester, find.text('Find students').first);
     await _pumpUntil(tester, find.text('Find students'));
 
     final studentSearchField = find.byWidgetPredicate(
@@ -1029,6 +1195,19 @@ Future<void> _pumpUntil(
     findsWidgets,
     reason:
         'Current page text: ${tester.allWidgets.whereType<Text>().map((text) => text.data).whereType<String>().toList()}',
+  );
+}
+
+Future<void> _pumpUntilMissing(WidgetTester tester, Finder finder) async {
+  final end = DateTime.now().add(const Duration(seconds: 30));
+  while (finder.evaluate().isNotEmpty && DateTime.now().isBefore(end)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(
+    finder,
+    findsNothing,
+    reason:
+        'Unexpected widget remains: ${tester.allWidgets.whereType<Text>().map((text) => text.data).whereType<String>().toList()}',
   );
 }
 

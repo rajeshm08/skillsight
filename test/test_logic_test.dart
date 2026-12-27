@@ -11,6 +11,7 @@ import 'package:skillsight/domain/career_data.dart';
 import 'package:skillsight/models/app_user.dart';
 import 'package:skillsight/models/demo_job.dart';
 import 'package:skillsight/domain/profile_logic.dart';
+import 'package:skillsight/domain/strength_discovery.dart';
 
 void main() {
   group('skill test score', () {
@@ -163,6 +164,40 @@ void main() {
         );
       }
     }
+  });
+
+  test('strength discovery has 12 valid puzzles and ranks static scores', () {
+    expect(strengthPuzzles, hasLength(12));
+    for (final puzzle in strengthPuzzles) {
+      expect(puzzle.options, hasLength(4), reason: puzzle.prompt);
+      expect(puzzle.options.toSet(), hasLength(4), reason: puzzle.prompt);
+      expect(
+        puzzle.correctIndex,
+        inInclusiveRange(0, puzzle.options.length - 1),
+        reason: puzzle.prompt,
+      );
+    }
+    expect(
+      StrengthArea.values.map(
+        (area) => strengthPuzzles.where((puzzle) => puzzle.area == area).length,
+      ),
+      everyElement(greaterThan(0)),
+    );
+
+    final answers = strengthPuzzles
+        .map<int?>((puzzle) => puzzle.correctIndex)
+        .toList();
+    final scores = scoreStrengthPuzzles(answers);
+    expect(scores.take(2).map((score) => score.area), [
+      StrengthArea.logic,
+      StrengthArea.design,
+    ]);
+    expect(scores.first.correct, 3);
+    expect(scores.first.total, 3);
+  });
+
+  test('strength discovery requires all 12 puzzle answers', () {
+    expect(() => scoreStrengthPuzzles(const [0]), throwsArgumentError);
   });
 
   test('skillKey and display name cover every master skill', () {

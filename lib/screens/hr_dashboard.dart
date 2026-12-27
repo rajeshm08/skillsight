@@ -3,6 +3,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'hr/projects_page.dart';
 import 'hr/search_students_page.dart';
 import '../widgets/app_widgets.dart';
 
@@ -14,6 +15,8 @@ class HrDashboard extends StatefulWidget {
 }
 
 class _HrDashboardState extends State<HrDashboard> {
+  int _selectedIndex = 0;
+
   @override
   Widget build(BuildContext context) {
     const destinations = <AppDestination>[
@@ -22,14 +25,23 @@ class _HrDashboardState extends State<HrDashboard> {
         icon: Icons.people_outline,
         selectedIcon: Icons.people,
       ),
+      AppDestination(
+        label: 'Projects',
+        icon: Icons.work_outline,
+        selectedIcon: Icons.work,
+      ),
     ];
     return AppShell(
-      title: 'Find students',
+      title: destinations[_selectedIndex].label,
       destinations: destinations,
-      selectedIndex: 0,
-      onDestinationSelected: (_) {},
+      selectedIndex: _selectedIndex,
+      onDestinationSelected: (index) => setState(() {
+        _selectedIndex = index;
+      }),
       onSignOut: FirebaseAuth.instance.signOut,
-      child: const SearchStudentsPage(),
+      child: _selectedIndex == 0
+          ? const SearchStudentsPage()
+          : const HrProjectsPage(),
     );
   }
 }

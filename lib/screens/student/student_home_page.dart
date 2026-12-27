@@ -10,6 +10,7 @@ import '../../services/demo_jobs_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
+import '../../widgets/strength_discovery_card.dart';
 
 class StudentHomePage extends StatefulWidget {
   const StudentHomePage({
@@ -17,11 +18,13 @@ class StudentHomePage extends StatefulWidget {
     required this.user,
     required this.onOpenJobs,
     required this.onLearnNext,
+    required this.onStartStarterTest,
   });
 
   final AppUser user;
   final VoidCallback onOpenJobs;
   final VoidCallback onLearnNext;
+  final ValueChanged<String> onStartStarterTest;
 
   @override
   State<StudentHomePage> createState() => _StudentHomePageState();
@@ -43,10 +46,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
       ..sort((a, b) => b.score.compareTo(a.score));
     final strong = verified.where((skill) => skill.score >= 70).toList();
     final weak = verified.where((skill) => skill.score < 40).toList();
-    final nextSkill = nextStudySkill(
-      user.verifiedSkills,
-      user.dreamRole,
-    );
+    final nextSkill = nextStudySkill(user.verifiedSkills, user.dreamRole);
 
     return FutureBuilder<List<DemoJob>>(
       future: _jobsFuture,
@@ -70,22 +70,20 @@ class _StudentHomePageState extends State<StudentHomePage> {
           );
         }
         final jobs = snapshot.data ?? <DemoJob>[];
-        final matchedJobs = jobs
-            .map(
-              (job) => (
-                job: job,
-                match: demoJobSkillMatchPercent(
-                  user.verifiedSkills,
-                  job,
-                ),
-              ),
-            )
-            .toList()
-          ..sort((a, b) {
-            final aMatch = a.match ?? -1;
-            final bMatch = b.match ?? -1;
-            return bMatch.compareTo(aMatch);
-          });
+        final matchedJobs =
+            jobs
+                .map(
+                  (job) => (
+                    job: job,
+                    match: demoJobSkillMatchPercent(user.verifiedSkills, job),
+                  ),
+                )
+                .toList()
+              ..sort((a, b) {
+                final aMatch = a.match ?? -1;
+                final bMatch = b.match ?? -1;
+                return bMatch.compareTo(aMatch);
+              });
         final topJobs = matchedJobs.take(5).toList();
 
         return ListView(
@@ -109,7 +107,12 @@ class _StudentHomePageState extends State<StudentHomePage> {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Verified skills', style: Theme.of(context).textTheme.titleLarge),
+            StrengthDiscoveryCard(onStartTest: widget.onStartStarterTest),
+            const SizedBox(height: 24),
+            Text(
+              'Verified skills',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             if (verified.isEmpty)
               const EmptyState(
@@ -134,8 +137,10 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 ),
               ),
             const SizedBox(height: 24),
-            Text('Strong and weak areas',
-                style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Strong and weak areas',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -208,9 +213,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
                               item.job.title,
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            Text(
-                              '${item.job.company} · ${item.job.location}',
-                            ),
+                            Text('${item.job.company} · ${item.job.location}'),
                             Text(
                               item.match == null
                                   ? 'Skills not listed'
@@ -233,7 +236,10 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Chip(label: Text('LEARN NEXT')),
-                  Text(nextSkill, style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    nextSkill,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 8),
                   const Text(
                     'Build this skill one step at a time with an official guide and a focused project.',
@@ -253,4 +259,3 @@ class _StudentHomePageState extends State<StudentHomePage> {
     );
   }
 }
-

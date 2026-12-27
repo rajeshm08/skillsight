@@ -7,7 +7,19 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  collectionGroup,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  where,
+} from 'firebase/firestore';
 
 const projectId = process.env.GCLOUD_PROJECT ?? 'skillsight-52938';
 const [host, port] = (
@@ -107,4 +119,185 @@ test('result ownership, skill IDs, and HR visibility are enforced', async () => 
   await assertFails(
     getDoc(doc(hrDb, 'testResults', `${hiddenStudentId}_python`)),
   );
+});
+
+test('project posts and interest are restricted to HR and visible students', async () => {
+  const runId = randomUUID();
+  const hrId = `projects-hr-${runId}`;
+  const otherHrId = `projects-other-hr-${runId}`;
+  const visibleStudentId = `projects-visible-${runId}`;
+  const hiddenStudentId = `projects-hidden-${runId}`;
+  const projectId = `project-${runId}`;
+  const legacyProjectId = `legacy-project-${runId}`;
+  const deadline = Timestamp.fromDate(
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  );
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+    await setDoc(doc(db, 'users', otherHrId), { role: 'hr' });
+    await setDoc(doc(db, 'users', visibleStudentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'projects', projectId), {
+      hrId,
+      title: 'Data dashboard',
+      description: 'Build a practical dashboard.',
+      requiredSkills: ['Python', 'SQL'],
+      deadline,
+      createdAt: Timestamp.now(),
+    });
+    await setDoc(doc(db, 'projects', legacyProjectId), {
+      title: 'Legacy listing',
+      description: 'A prior public listing without an HR owner.',
+      requiredSkills: ['Python'],
+      deadline,
+      createdAt: Timestamp.now(),
+    });
+  });
+
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const otherHrDb = environment.authenticatedContext(otherHrId).firestore();
+  const visibleDb = environment.authenticatedContext(visibleStudentId).firestore();
+  const hiddenDb = environment.authenticatedContext(hiddenStudentId).firestore();
+  const postedProject = doc(hrDb, 'projects', `posted-${runId}`);
+
+  await assertSucceeds(
+    setDoc(postedProject, {
+      hrId,
+      title: 'A new project',
+      description: 'A valid HR project posting.',
+      requiredSkills: ['Python'],
+      deadline,
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(visibleDb, 'projects', `student-project-${runId}`), {
+      hrId: visibleStudentId,
+      title: 'Student post',
+      description: 'Students cannot post projects.',
+      requiredSkills: ['Python'],
+      deadline,
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(hrDb, 'projects', `invalid-${runId}`), {
+      hrId,
+      title: '',
+      description: 'Missing title.',
+      requiredSkills: [],
+      deadline,
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(getDoc(doc(visibleDb, 'projects', projectId)));
+  await assertSucceeds(getDoc(doc(visibleDb, 'projects', legacyProjectId)));
+  await assertSucceeds(getDocs(collection(visibleDb, 'projects')));
+  await assertSucceeds(
+    getDocs(query(collection(hrDb, 'projects'), where('hrId', '==', hrId))),
+  );
+  await assertFails(getDocs(collection(hrDb, 'projects')));
+  await assertFails(getDoc(doc(otherHrDb, 'projects', projectId)));
+  await assertFails(getDoc(doc(hrDb, 'projects', legacyProjectId)));
+
+  const visibleInterest = doc(
+    visibleDb,
+    'projects',
+    projectId,
+    'interests',
+    visibleStudentId,
+  );
+  await assertSucceeds(getDoc(visibleInterest));
+  await assertSucceeds(
+    setDoc(visibleInterest, {
+      studentId: visibleStudentId,
+      studentVisible: true,
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(visibleInterest, {
+      studentId: visibleStudentId,
+      studentVisible: true,
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        hiddenDb,
+        'projects',
+        projectId,
+        'interests',
+        hiddenStudentId,
+      ),
+      {
+        studentId: hiddenStudentId,
+        studentVisible: true,
+        createdAt: serverTimestamp(),
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        visibleDb,
+        'projects',
+        projectId,
+        'interests',
+        `another-${visibleStudentId}`,
+      ),
+      {
+        studentId: visibleStudentId,
+        studentVisible: true,
+        createdAt: serverTimestamp(),
+      },
+    ),
+  );
+
+  const hrInterest = doc(
+    hrDb,
+    'projects',
+    projectId,
+    'interests',
+    visibleStudentId,
+  );
+  await assertSucceeds(getDoc(hrInterest));
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(hrDb, 'projects', projectId, 'interests'),
+        where('studentVisible', '==', true),
+      ),
+    ),
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        otherHrDb,
+        'projects',
+        projectId,
+        'interests',
+        visibleStudentId,
+      ),
+    ),
+  );
+  await assertSucceeds(
+    getDocs(
+      query(
+        collectionGroup(visibleDb, 'interests'),
+        where('studentId', '==', visibleStudentId),
+      ),
+    ),
+  );
+  await assertSucceeds(deleteDoc(visibleInterest));
+  await assertFails(deleteDoc(hrInterest));
 });
