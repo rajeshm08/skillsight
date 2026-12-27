@@ -449,7 +449,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           child: const Text('Shortlist'),
                         ),
                       if (canHrStatusTransition(status, 'Selected'))
-                        FilledButton(
+                        OutlinedButton(
                           onPressed: _isSaving
                               ? null
                               : () => _mark('Selected', status),

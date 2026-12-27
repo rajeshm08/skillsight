@@ -44,7 +44,7 @@ class _StrengthDiscoveryCardState extends State<StrengthDiscoveryCard> {
               'Try 12 short puzzles across Logic, Design, Data, Communication, and Building. Your results are scored on this device.',
             ),
             const SizedBox(height: 12),
-            FilledButton(
+            OutlinedButton(
               key: const ValueKey('start-strength-discovery'),
               onPressed: _startPuzzles,
               child: const Text('Try the puzzles'),

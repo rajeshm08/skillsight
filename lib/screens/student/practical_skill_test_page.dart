@@ -329,6 +329,17 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
 
   Widget _buildTask() {
     final result = _latestRuns[_taskIndex];
+    final runButton = result == null
+        ? FilledButton(
+            key: const ValueKey('practical-run'),
+            onPressed: _isRunning || _isSaving ? null : _runTask,
+            child: Text(_isRunning ? 'Loading and running…' : 'Run checks'),
+          )
+        : OutlinedButton(
+            key: const ValueKey('practical-run'),
+            onPressed: _isRunning || _isSaving ? null : _runTask,
+            child: Text(_isRunning ? 'Loading and running…' : 'Run checks'),
+          );
     return ListView(
       controller: _scrollController,
       padding: const EdgeInsets.all(24),
@@ -393,13 +404,7 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
                 runSpacing: 12,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  FilledButton(
-                    key: const ValueKey('practical-run'),
-                    onPressed: _isRunning || _isSaving ? null : _runTask,
-                    child: Text(
-                      _isRunning ? 'Loading and running…' : 'Run checks',
-                    ),
-                  ),
+                  runButton,
                   if (_isRunning)
                     const SizedBox(
                       width: 22,
