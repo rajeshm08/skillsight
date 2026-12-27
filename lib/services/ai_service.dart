@@ -8,11 +8,6 @@ import 'package:flutter/foundation.dart';
 
 const kModelName = 'gemini-3.5-flash-lite';
 const kAiTimeout = Duration(seconds: 60);
-const bool _mockAiForTests = bool.fromEnvironment('SKILLSIGHT_MOCK_AI');
-const int _mockAiScoreForTests = int.fromEnvironment(
-  'SKILLSIGHT_MOCK_AI_SCORE',
-  defaultValue: 80,
-);
 
 Future<T> withAiTimeout<T>(Future<T> future, {Duration timeout = kAiTimeout}) {
   return future.timeout(
@@ -34,20 +29,12 @@ class ExplainResult {
 
 class AiService {
   AiService()
-    : _model = kDebugMode && _mockAiForTests
-          ? null
-          : FirebaseAI.googleAI().generativeModel(model: kModelName);
+    : _model = FirebaseAI.googleAI().generativeModel(model: kModelName);
 
   final GenerativeModel? _model;
   int _lastRequestElapsedMs = 0;
 
   Future<List<String>> generateQuestions(String problem, String code) async {
-    if (kDebugMode && _mockAiForTests) {
-      return const [
-        'How does your solution identify the second-largest distinct value?',
-        'What happens when the input has fewer than two distinct values?',
-      ];
-    }
     final prompt =
         '''
 Return exactly a JSON array of exactly 2 short questions about the student's
@@ -87,12 +74,6 @@ ${jsonEncode(code)}
     required List<String> questions,
     required List<String> answers,
   }) async {
-    if (kDebugMode && _mockAiForTests) {
-      return const ExplainResult(
-        score: _mockAiScoreForTests,
-        feedback: 'Mock AI feedback for the integration test.',
-      );
-    }
     final prompt =
         '''
 Score the student's explanation from 0 to 100. Return JSON with:
@@ -140,9 +121,6 @@ ${jsonEncode(answers)}
   Future<List<String>> summarizeJourney(
     List<Map<String, dynamic>> attempts,
   ) async {
-    if (kDebugMode && _mockAiForTests) {
-      return const ['Mock journey summary for the integration test.'];
-    }
     final prompt =
         '''
 Return a JSON array containing at most 3 simple lines describing how the
@@ -180,9 +158,6 @@ ${jsonEncode(attempts)}
     required List<String> missingSkills,
     required List<String> staticGuide,
   }) async {
-    if (kDebugMode && _mockAiForTests) {
-      return staticGuide.take(2).toList();
-    }
     final prompt =
         '''
 Write a short weekly plan in simple language for the student's missing skills.
