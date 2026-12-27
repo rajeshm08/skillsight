@@ -1,9 +1,24 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skillsight/models/app_user.dart';
+import 'package:skillsight/models/demo_job.dart';
 import 'package:skillsight/screens/auth_screen.dart';
+import 'package:skillsight/screens/student/profile_page.dart';
+import 'package:skillsight/screens/student/student_home_page.dart';
 import 'package:skillsight/theme/app_theme.dart';
 import 'package:skillsight/widgets/app_widgets.dart';
+
+final _responsiveUser = AppUser.fromMap({
+  'name': 'Riya Student',
+  'role': 'student',
+  'skills': {'JavaScript': 'Intermediate'},
+  'verifiedSkills': {
+    'JavaScript': {'score': 82, 'level': 'Strong', 'method': 'practical'},
+  },
+  'preferredRoles': ['Frontend Developer'],
+  'onboardingComplete': true,
+}, 'responsive-student');
 
 const _destinations = <AppDestination>[
   AppDestination(
@@ -98,6 +113,84 @@ void main() {
         expect(find.byType(NavigationBar), findsNothing);
         expect(find.text('SkillSight AI'), findsOneWidget);
       }
+    });
+
+    testWidgets('student home and profile fit at ${width.toInt()}px', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.theme,
+          home: Scaffold(
+            body: StudentHomePage(
+              user: _responsiveUser,
+              onOpenJobs: () {},
+              onLearnNext: () {},
+              onStartStarterTest: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.theme,
+          home: Scaffold(body: ProfilePage(user: _responsiveUser)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('job card fits at ${width.toInt()}px', (tester) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final job = DemoJob(
+        id: 'responsive-job',
+        title: 'Frontend Software Engineer',
+        role: 'Frontend Developer',
+        company: 'SkillSight',
+        location: 'Remote',
+        type: 'job',
+        stipendOrSalary: '',
+        requiredSkills: ['JavaScript', 'HTML & CSS'],
+        description: 'Build accessible product experiences.',
+        applyUrl: '',
+        deadline: DateTime(2030),
+        isDemo: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.theme,
+          home: Scaffold(
+            body: ListView(
+              children: [
+                JobCard(
+                  job: job,
+                  matchPercent: 75,
+                  matchedSkills: const ['JavaScript'],
+                  missingSkills: const ['HTML & CSS'],
+                  onApply: () {},
+                  onPrepare: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   }
 }
