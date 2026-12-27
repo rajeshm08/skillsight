@@ -12,7 +12,7 @@ import 'firebase_options.dart';
 import 'theme/app_theme.dart';
 
 const String appCheckToken = String.fromEnvironment('APPCHECK_TOKEN');
-const String recaptchaSiteKey = 6LcCRlIuAAAAANRo3Uy7phwolwxoC0C7tQqievrt;
+const String recaptchaSiteKey = '6LcCRlIuAAAAANRo3Uy7phwolwxoC0C7tQqievrt';
 const bool useFirebaseEmulators = bool.fromEnvironment(
   'SKILLSIGHT_USE_FIREBASE_EMULATORS',
 );
