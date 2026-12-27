@@ -72,6 +72,24 @@ void main() {
         0,
       );
     });
+
+    test('uses an equal split between MCQ and practical checks', () {
+      expect(
+        calculatePracticalSkillTestScore(mcqScore: 80, practicalScore: 60),
+        70,
+      );
+      expect(
+        calculatePracticalSkillTestScore(mcqScore: 0, practicalScore: 100),
+        50,
+      );
+    });
+
+    test('clamps both practical score inputs', () {
+      expect(
+        calculatePracticalSkillTestScore(mcqScore: -10, practicalScore: 120),
+        50,
+      );
+    });
   });
 
   group('level thresholds', () {

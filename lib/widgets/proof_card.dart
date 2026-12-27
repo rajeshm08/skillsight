@@ -95,8 +95,10 @@ class _ProofCardState extends State<ProofCard> {
   @override
   Widget build(BuildContext context) {
     final result = widget.result;
-    final totalTime =
-        result.attempts.fold<int>(0, (total, attempt) => total + attempt.seconds);
+    final totalTime = result.attempts.fold<int>(
+      0,
+      (total, attempt) => total + attempt.seconds,
+    );
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -120,6 +122,13 @@ class _ProofCardState extends State<ProofCard> {
                   Chip(label: Text('Level: ${result.level}')),
                 if (result.total != null)
                   Chip(label: Text('Total: ${result.total}/100')),
+                Chip(
+                  label: Text(
+                    result.method == 'practical'
+                        ? 'Verified (practical)'
+                        : 'Verified (MCQ)',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
@@ -128,13 +137,17 @@ class _ProofCardState extends State<ProofCard> {
                   ? 'MCQ: not saved'
                   : 'MCQ: ${result.mcqScore}/100',
             ),
-            Text('Coding: ${result.codeScore}/100'),
+            Text(
+              result.practicalScore == null
+                  ? 'Coding: ${result.codeScore}/100'
+                  : 'Practical: ${result.practicalScore}/100',
+            ),
             Text(
               result.explainStatus == 'not_scored'
                   ? 'Explanation not scored'
                   : result.explainScore == null
-                      ? 'Explanation score unavailable'
-                      : 'Explanation: ${result.explainScore}/100',
+                  ? 'Explanation score unavailable'
+                  : 'Explanation: ${result.explainScore}/100',
             ),
             const SizedBox(height: 12),
             Text('Runs: ${result.attempts.length}'),
@@ -151,14 +164,15 @@ class _ProofCardState extends State<ProofCard> {
                 spacing: 8,
                 runSpacing: 8,
                 children: result.attempts.map((attempt) {
+                  final testCount = attempt.testCount ?? result.testCount ?? 0;
                   final color = attempt.passedCount == 0
                       ? AppColors.fail
-                      : attempt.passedCount >= (result.testCount ?? 0)
-                          ? AppColors.pass
-                          : AppColors.partial;
+                      : attempt.passedCount >= testCount
+                      ? AppColors.pass
+                      : AppColors.partial;
                   return Tooltip(
                     message:
-                        '${attempt.passedCount} passed · ${attempt.seconds}s',
+                        '${attempt.passedCount}/$testCount passed · ${attempt.seconds}s',
                     child: Container(
                       width: 18,
                       height: 18,
@@ -199,8 +213,7 @@ class _ProofCardState extends State<ProofCard> {
               const LinearProgressIndicator(),
               const SizedBox(height: 8),
               const Text('Waiting for AI...'),
-            ]
-            else
+            ] else
               Text(
                 'A summary has not been generated yet.',
                 style: Theme.of(context).textTheme.bodySmall,
@@ -234,8 +247,8 @@ class _ProofCardState extends State<ProofCard> {
                       _isGenerating
                           ? 'Generating...'
                           : _summaryError == null
-                              ? 'Generate summary'
-                              : 'Retry',
+                          ? 'Generate summary'
+                          : 'Retry',
                     ),
                   ),
               ],

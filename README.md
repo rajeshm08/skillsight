@@ -2,6 +2,13 @@
 
 A new Flutter project.
 
+## Practical skill checks
+
+HTML & CSS tasks run in a scripts-disabled sandboxed preview. SQL tasks use
+sql.js 1.17.0 in a Web Worker, and Python tasks use Pyodide 0.29.3 in a Web
+Worker. For these three skills, the final score combines the MCQ and practical
+scores equally; existing MCQ-only results remain readable.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

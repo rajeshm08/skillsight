@@ -4,10 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/practical_tasks.dart';
 import '../../data/seed.dart';
 import '../../data/skills.dart';
 import '../../domain/test_logic.dart';
 import '../../widgets/app_widgets.dart';
+import 'practical_skill_test_page.dart';
 
 class McqSkillTestPage extends StatefulWidget {
   const McqSkillTestPage({super.key, required this.test});
@@ -66,6 +68,21 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
       _score = score;
       _level = levelForScore(score);
     });
+
+    if (practicalTaskSets.containsKey(widget.test.skill)) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => PracticalSkillTestPage(
+            test: widget.test,
+            mcqScore: score,
+            mcqAnswers: _answers
+                .map((answer) => answer?.toString() ?? '')
+                .toList(),
+          ),
+        ),
+      );
+      return;
+    }
 
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;

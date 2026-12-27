@@ -68,11 +68,7 @@ void main() {
         {'title': 'Project', 'desc': 'Desc', 'link': 'https://example.com'},
       ]);
       expect(map['verifiedSkills'], {
-        'JavaScript': {
-          'score': 75,
-          'level': 'Strong',
-          'method': 'practical',
-        },
+        'JavaScript': {'score': 75, 'level': 'Strong', 'method': 'practical'},
       });
       expect(map['hrVisible'], isTrue);
       expect(map['onboardingComplete'], isTrue);
@@ -153,6 +149,47 @@ void main() {
       ]);
       expect(map['pasteCount'], 1);
       expect(map['journeySummary'], 'Summary');
+    });
+
+    test('round trips practical scores and task-specific replay attempts', () {
+      final result = TestResult.fromMap(<String, dynamic>{
+        'uid': 'uid-1',
+        'skill': 'Python',
+        'method': 'practical',
+        'mcqScore': 80,
+        'codeScore': 60,
+        'practicalScore': 60,
+        'testCount': 6,
+        'attempts': [
+          {
+            'code': 'def normalize_names(names): return names',
+            'seconds': 12,
+            'passedCount': 2,
+            'testCount': 3,
+            'taskId': 'normalize-names',
+            'changeNote': 'Trimmed and title-cased each name.',
+            'errorText': '',
+          },
+        ],
+      }, 'uid-1_python');
+
+      final map = result.toMap();
+
+      expect(result.method, 'practical');
+      expect(result.practicalScore, 60);
+      expect(result.testCount, 6);
+      expect(map['attempts'], [
+        {
+          'code': 'def normalize_names(names): return names',
+          'seconds': 12,
+          'passedCount': 2,
+          'errorText': '',
+          'taskId': 'normalize-names',
+          'testCount': 3,
+          'changeNote': 'Trimmed and title-cased each name.',
+        },
+      ]);
+      expect(map['practicalScore'], 60);
     });
   });
 

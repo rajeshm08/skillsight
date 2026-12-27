@@ -7,8 +7,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:skillsight/data/practical_tasks.dart';
 import 'package:skillsight/data/seed.dart';
 import 'package:skillsight/data/skills.dart';
+import 'package:skillsight/domain/test_logic.dart';
 import 'package:skillsight/main.dart' as app;
 import 'package:skillsight/widgets/proof_card.dart';
 import 'package:web/web.dart' as web;
@@ -106,10 +108,26 @@ void main() {
         correctAnswers: 10,
         expectedScore: 100,
       );
+      if (practicalTaskSets.containsKey(test.skill)) {
+        await _completePracticalTasks(
+          tester,
+          test.skill,
+          mcqScore: 100,
+          solve: true,
+        );
+      }
       await _expectSavedResult(test.skill, 100, verified: true);
       await _tap(tester, find.text('Retake'));
       await _pumpUntil(tester, find.textContaining('Question 1 of 10'));
       await _completeMcqTest(tester, test, correctAnswers: 0, expectedScore: 0);
+      if (practicalTaskSets.containsKey(test.skill)) {
+        await _completePracticalTasks(
+          tester,
+          test.skill,
+          mcqScore: 0,
+          solve: false,
+        );
+      }
       await _expectSavedResult(test.skill, 0, verified: false);
       await _tap(tester, find.text('Retake'));
       await _pumpUntil(tester, find.textContaining('Question 1 of 10'));
@@ -119,7 +137,19 @@ void main() {
         correctAnswers: 3,
         expectedScore: 30,
       );
-      await _expectSavedResult(test.skill, 30, verified: false);
+      if (practicalTaskSets.containsKey(test.skill)) {
+        await _completePracticalTasks(
+          tester,
+          test.skill,
+          mcqScore: 30,
+          solve: false,
+        );
+      }
+      await _expectSavedResult(
+        test.skill,
+        practicalTaskSets.containsKey(test.skill) ? 15 : 30,
+        verified: false,
+      );
       await _tap(tester, find.text('Retake'));
       await _pumpUntil(tester, find.textContaining('Question 1 of 10'));
       await _completeMcqTest(
@@ -128,6 +158,14 @@ void main() {
         correctAnswers: 10,
         expectedScore: 100,
       );
+      if (practicalTaskSets.containsKey(test.skill)) {
+        await _completePracticalTasks(
+          tester,
+          test.skill,
+          mcqScore: 100,
+          solve: true,
+        );
+      }
       await _expectSavedResult(test.skill, 100, verified: true);
       await tester.pageBack();
       await _pumpUntil(tester, find.text('Skill Tests'));
@@ -199,8 +237,13 @@ function solve(input) {
 
     await _selectStudentDestination(tester, 'My Skills');
     for (final test in mcqSkillTests) {
+      final method = practicalTaskSets.containsKey(test.skill)
+          ? 'practical'
+          : 'MCQ';
       expect(
-        find.textContaining('${test.skill} · 100 · Strong · Verified (MCQ)'),
+        find.textContaining(
+          '${test.skill} · 100 · Strong · Verified ($method)',
+        ),
         findsWidgets,
       );
     }
@@ -219,8 +262,9 @@ function solve(input) {
       matching: find.widgetWithText(FilledButton, 'Watch replay'),
     );
     await _ensureVisible(tester, replayButton);
-    await tester.pumpAndSettle();
-    tester.widget<FilledButton>(replayButton).onPressed!();
+    final replayButtonWidget = tester.widget<FilledButton>(replayButton);
+    expect(replayButtonWidget.onPressed, isNotNull);
+    replayButtonWidget.onPressed!();
     await tester.pumpAndSettle();
     await _pumpUntil(tester, find.text('Struggle Replay'));
     expect(find.textContaining('Attempt 1 of'), findsOneWidget);
@@ -499,6 +543,10 @@ Future<void> _completeMcqTest(
   }
   await _pumpUntil(tester, find.text('Finish test'));
   await _tap(tester, find.text('Finish test'));
+  if (practicalTaskSets.containsKey(test.skill)) {
+    await _pumpUntil(tester, find.textContaining('Task 1 of 2'));
+    return;
+  }
   await _pumpUntil(tester, find.text('$expectedScore / 100'));
   expect(
     find.text(
@@ -508,6 +556,133 @@ Future<void> _completeMcqTest(
     ),
     findsOneWidget,
   );
+  await _checkNoFlutterException(tester);
+}
+
+Future<void> _completePracticalTasks(
+  WidgetTester tester,
+  String skill, {
+  required int mcqScore,
+  required bool solve,
+}) async {
+  for (var taskIndex = 0; taskIndex < 2; taskIndex++) {
+    await _pumpUntil(tester, find.textContaining('Task ${taskIndex + 1} of 2'));
+    if (skill == 'HTML & CSS') {
+      final html = solve
+          ? taskIndex == 0
+                ? '''
+<main>
+  <h1>Student profile</h1>
+  <article class="profile-card">
+    <button type="button">View profile</button>
+  </article>
+</main>
+'''
+                : '''
+<section class="filters">
+  <label for="role">Role</label>
+  <select id="role"><option>Developer</option></select>
+  <button class="apply" type="button">Apply filters</button>
+</section>
+'''
+          : '';
+      final css = solve
+          ? taskIndex == 0
+                ? '.profile-card { display: flex; gap: 12px; }'
+                : '.filters { display: grid; gap: 8px; }'
+          : '';
+      await _enterText(
+        tester,
+        find.byKey(ValueKey('practical-html-$taskIndex')),
+        html,
+      );
+      await _enterText(
+        tester,
+        find.byKey(ValueKey('practical-css-$taskIndex')),
+        css,
+      );
+    } else if (skill == 'SQL') {
+      final query = solve
+          ? taskIndex == 0
+                ? 'SELECT name FROM employees WHERE active = 1 ORDER BY name;'
+                : '''
+SELECT c.name, SUM(o.amount) AS total_spent
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY c.name;
+'''
+          : 'SELECT * FROM missing_table;';
+      await _enterText(
+        tester,
+        find.byKey(ValueKey('practical-code-$taskIndex')),
+        query,
+      );
+    } else if (skill == 'Python') {
+      final code = solve
+          ? taskIndex == 0
+                ? '''
+def normalize_names(names):
+    return [name.strip().title() for name in names]
+'''
+                : '''
+def count_by_status(records):
+    counts = {}
+    for record in records:
+        status = record["status"]
+        counts[status] = counts.get(status, 0) + 1
+    return counts
+'''
+          : taskIndex == 0
+          ? 'def normalize_names(names): return None'
+          : 'def count_by_status(records): return None';
+      await _enterText(
+        tester,
+        find.byKey(ValueKey('practical-code-$taskIndex')),
+        code,
+      );
+    } else {
+      throw StateError('No practical task exists for $skill.');
+    }
+
+    final runButton = find.byKey(const ValueKey('practical-run'));
+    await _ensureVisible(tester, runButton);
+    await tester.pumpAndSettle();
+    await _tap(tester, runButton);
+    await _pumpUntil(
+      tester,
+      find.textContaining('Checks: '),
+      timeout: const Duration(seconds: 120),
+    );
+    final checkSummary = tester.widget<Text>(
+      find.textContaining('Checks: ').first,
+    );
+    final checkCount = skill == 'SQL' ? 1 : 3;
+    expect(
+      checkSummary.data,
+      'Checks: ${solve ? checkCount : 0}/$checkCount passed',
+      reason:
+          '$skill task ${taskIndex + 1} did not report the expected checks.',
+    );
+
+    if (taskIndex == 0) {
+      final nextButton = find.byKey(const ValueKey('practical-next'));
+      await _ensureVisible(tester, nextButton);
+      await tester.pumpAndSettle();
+      await _tap(tester, nextButton);
+    }
+  }
+
+  final expectedScore = calculatePracticalSkillTestScore(
+    mcqScore: mcqScore,
+    practicalScore: solve ? 100 : 0,
+  );
+  final finishButton = find.byKey(const ValueKey('practical-finish'));
+  await _ensureVisible(tester, finishButton);
+  await tester.pumpAndSettle();
+  await _tap(tester, finishButton);
+  await _pumpUntil(tester, find.text('$expectedScore / 100'));
+  expect(find.text('$skill result'), findsOneWidget);
   await _checkNoFlutterException(tester);
 }
 
@@ -668,6 +843,11 @@ Future<void> _expectSavedResult(
       .doc(skillResultDocumentId(uid!, skill))
       .get();
   expect(result.data()?['total'], expectedScore);
+  final expectedMethod =
+      skill == 'JavaScript' || practicalTaskSets.containsKey(skill)
+      ? 'practical'
+      : 'mcq';
+  expect(result.data()?['method'], expectedMethod);
 
   final user = await firestore.collection('users').doc(uid).get();
   final rawVerifiedSkills = user.data()?['verifiedSkills'];
@@ -678,6 +858,7 @@ Future<void> _expectSavedResult(
     expect(rawSkill, isA<Map>());
     if (rawSkill is Map) {
       expect(rawSkill['score'], expectedScore);
+      expect(rawSkill['method'], expectedMethod);
     }
   } else {
     expect(rawSkill, isNull);
@@ -745,6 +926,7 @@ Future<void> _scrollToText(WidgetTester tester, Finder finder) async {
   }
   await _pumpUntil(tester, finder);
   await _ensureVisible(tester, finder);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _ensureVisible(WidgetTester tester, Finder finder) async {

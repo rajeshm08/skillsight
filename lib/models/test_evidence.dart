@@ -4,7 +4,9 @@ abstract class TestEvidence {
   String get documentId;
   String get uid;
   String get skill;
+  String get method;
   int? get mcqScore;
+  int? get practicalScore;
   int get codeScore;
   int? get explainScore;
   String get explainStatus;
@@ -26,12 +28,18 @@ class CodeAttempt {
     required this.seconds,
     required this.passedCount,
     required this.errorText,
+    this.taskId = '',
+    this.testCount,
+    this.changeNote = '',
   });
 
   final String code;
   final int seconds;
   final int passedCount;
   final String errorText;
+  final String taskId;
+  final int? testCount;
+  final String changeNote;
 
   factory CodeAttempt.fromMap(Map<String, dynamic>? map) {
     final data = map ?? <String, dynamic>{};
@@ -39,8 +47,14 @@ class CodeAttempt {
       code: data['code'] is String ? data['code'] as String : '',
       seconds: parseInt(data['seconds']),
       passedCount: parseInt(data['passedCount']),
-      errorText:
-          data['errorText'] is String ? data['errorText'] as String : '',
+      errorText: data['errorText'] is String ? data['errorText'] as String : '',
+      taskId: data['taskId'] is String ? data['taskId'] as String : '',
+      testCount: data['testCount'] is num
+          ? (data['testCount'] as num).round()
+          : null,
+      changeNote: data['changeNote'] is String
+          ? data['changeNote'] as String
+          : '',
     );
   }
 
@@ -50,6 +64,9 @@ class CodeAttempt {
       'seconds': seconds,
       'passedCount': passedCount,
       'errorText': errorText,
+      if (taskId.isNotEmpty) 'taskId': taskId,
+      if (testCount != null) 'testCount': testCount,
+      if (changeNote.isNotEmpty) 'changeNote': changeNote,
     };
   }
 }

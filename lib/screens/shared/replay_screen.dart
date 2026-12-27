@@ -9,10 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 
 class ReplayScreen extends StatefulWidget {
-  const ReplayScreen({
-    super.key,
-    required this.result,
-  });
+  const ReplayScreen({super.key, required this.result});
 
   final TestEvidence result;
 
@@ -84,18 +81,15 @@ class _ReplayScreenState extends State<ReplayScreen> {
       return 'Solved';
     }
     if (index >= 2 &&
-        attempts[index].passedCount ==
-            attempts[index - 1].passedCount &&
-        attempts[index - 1].passedCount ==
-            attempts[index - 2].passedCount) {
+        attempts[index].passedCount == attempts[index - 1].passedCount &&
+        attempts[index - 1].passedCount == attempts[index - 2].passedCount) {
       return 'Stuck';
     }
 
     var largestIncrease = -1;
     var breakthroughIndex = -1;
     for (var i = 1; i < attempts.length; i++) {
-      final increase =
-          attempts[i].passedCount - attempts[i - 1].passedCount;
+      final increase = attempts[i].passedCount - attempts[i - 1].passedCount;
       if (increase > largestIncrease) {
         largestIncrease = increase;
         breakthroughIndex = i;
@@ -118,11 +112,16 @@ class _ReplayScreenState extends State<ReplayScreen> {
     }
 
     final attempt = attempts[_index];
-    final previousLines = _index == 0
+    final previousAttempt = attempts
+        .take(_index)
+        .where((previous) => previous.taskId == attempt.taskId)
+        .lastOrNull;
+    final previousLines = previousAttempt == null
         ? <String>[]
-        : attempts[_index - 1].code.split('\n');
+        : previousAttempt.code.split('\n');
     final currentLines = attempt.code.split('\n');
     final changedLines = _changedLineIndexes(previousLines, currentLines);
+    final testCount = attempt.testCount ?? widget.result.testCount;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Struggle Replay')),
@@ -136,12 +135,16 @@ class _ReplayScreenState extends State<ReplayScreen> {
           Wrap(
             spacing: 8,
             children: [
+              if (attempt.taskId.isNotEmpty)
+                Chip(
+                  label: Text('Task: ${attempt.taskId.replaceAll('-', ' ')}'),
+                ),
               Chip(label: Text('${attempt.seconds}s')),
               Chip(
                 label: Text(
-                  widget.result.testCount == null
+                  testCount == null
                       ? '${attempt.passedCount} passed'
-                      : '${attempt.passedCount}/${widget.result.testCount} passed',
+                      : '${attempt.passedCount}/$testCount passed',
                 ),
               ),
               if (_labelForIndex(_index).isNotEmpty)
@@ -184,6 +187,10 @@ class _ReplayScreenState extends State<ReplayScreen> {
                   : Theme.of(context).colorScheme.error,
             ),
           ),
+          if (attempt.changeNote.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text('What I changed: ${attempt.changeNote}'),
+          ],
           const SizedBox(height: 24),
           Slider(
             value: _index.toDouble(),
@@ -205,8 +212,7 @@ class _ReplayScreenState extends State<ReplayScreen> {
               ),
               IconButton(
                 tooltip: _playing ? 'Pause' : 'Play',
-                onPressed:
-                    attempts.length < 2 ? null : _togglePlay,
+                onPressed: attempts.length < 2 ? null : _togglePlay,
                 icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
               ),
               IconButton(
@@ -219,24 +225,23 @@ class _ReplayScreenState extends State<ReplayScreen> {
             ],
           ),
           const SizedBox(height: 24),
-          Text(
-            'Timeline',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          Text('Timeline', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
           Wrap(
             spacing: 12,
             runSpacing: 12,
             children: attempts.asMap().entries.map((entry) {
               final passed = entry.value.passedCount;
+              final attemptTestCount =
+                  entry.value.testCount ?? widget.result.testCount ?? 0;
               final color = passed == 0
                   ? AppColors.fail
-                  : passed >= (widget.result.testCount ?? 0)
-                      ? AppColors.pass
-                      : AppColors.partial;
+                  : passed >= attemptTestCount
+                  ? AppColors.pass
+                  : AppColors.partial;
               return Tooltip(
                 message:
-                    'Attempt ${entry.key + 1}: $passed/${widget.result.testCount ?? "?"} passed',
+                    'Attempt ${entry.key + 1}: $passed/$attemptTestCount passed',
                 child: InkWell(
                   onTap: () => _setIndex(entry.key),
                   borderRadius: BorderRadius.circular(20),
@@ -263,10 +268,7 @@ class _ReplayScreenState extends State<ReplayScreen> {
     );
   }
 
-  Set<int> _changedLineIndexes(
-    List<String> previous,
-    List<String> current,
-  ) {
+  Set<int> _changedLineIndexes(List<String> previous, List<String> current) {
     final changed = <int>{};
     for (var i = 0; i < current.length; i++) {
       if (i >= previous.length || current[i] != previous[i]) {
