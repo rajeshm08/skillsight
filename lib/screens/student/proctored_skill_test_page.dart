@@ -338,74 +338,90 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
   Widget _buildStatusHeader() {
     return AnimatedBuilder(
       animation: _session,
-      builder: (context, _) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          border: Border(
-            bottom: BorderSide(color: Theme.of(context).dividerColor),
+      builder: (context, _) {
+        final compact = MediaQuery.sizeOf(context).width < 600;
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              bottom: BorderSide(color: Theme.of(context).dividerColor),
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: ColoredBox(
-                color: Colors.black,
-                child: SizedBox(
-                  width: 120,
-                  height: 72,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      HtmlElementView.fromTagName(
-                        tagName: 'video',
-                        onElementCreated: _onVideoCreated,
-                      ),
-                      if (!_cameraActive)
-                        const Center(
-                          child: Icon(
-                            Icons.videocam_off_outlined,
-                            color: Colors.white70,
-                          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          _modeLabel,
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                    ],
+                        Text(
+                          'Warnings: ${_session.warningCount} / 3',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: SizedBox(
+                    width: compact ? 88 : 120,
+                    height: compact ? 56 : 72,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        HtmlElementView.fromTagName(
+                          tagName: 'video',
+                          onElementCreated: _onVideoCreated,
+                        ),
+                        if (!_cameraActive)
+                          const Center(
+                            child: Icon(
+                              Icons.videocam_off_outlined,
+                              color: Colors.white70,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  Text(_modeLabel),
-                  Text('Warnings: ${_session.warningCount} / 3'),
-                ],
-              ),
-            ),
-            if (_testStarted)
-              IconButton(
-                tooltip: 'Exit test',
-                onPressed: _exitTest,
-                icon: const Icon(Icons.close),
-              )
-            else
-              IconButton(
-                tooltip: 'Back',
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.arrow_back),
-              ),
-          ],
-        ),
-      ),
+              if (_testStarted)
+                IconButton(
+                  tooltip: 'Exit test',
+                  onPressed: _exitTest,
+                  icon: const Icon(Icons.close),
+                )
+              else
+                IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_back),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 

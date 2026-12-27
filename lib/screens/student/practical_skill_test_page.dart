@@ -338,6 +338,8 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
               '${widget.test.skill} · Task ${_taskIndex + 1} of ${_tasks.length}',
           subtitle: 'Your MCQ score: ${widget.mcqScore}/100',
         ),
+        LinearProgressIndicator(value: (_taskIndex + 1) / _tasks.length),
+        const SizedBox(height: 16),
         SectionCard(
           title: _task.title,
           child: Column(
