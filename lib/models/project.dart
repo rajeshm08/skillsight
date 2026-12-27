@@ -18,30 +18,40 @@ class Project {
   final DateTime deadline;
 
   factory Project.fromMap(Map<String, dynamic>? map, String id) {
-    final data = map ?? <String, dynamic>{};
-    final rawSkills = data['requiredSkills'];
+    final project = tryFromMap(map, id);
+    if (project == null) {
+      throw FormatException(
+        'Project $id is missing a valid title or deadline.',
+      );
+    }
+    return project;
+  }
+
+  static Project? tryFromMap(Map<String, dynamic>? map, String id) {
+    if (map == null) {
+      return null;
+    }
+    final title = map['title'];
+    final deadline = _parseDate(map['deadline']);
+    if (title is! String || title.trim().isEmpty || deadline == null) {
+      return null;
+    }
+    final rawSkills = map['requiredSkills'];
     return Project(
       id: id,
-      hrId: _requiredString(data['hrId'], 'hrId'),
-      title: _requiredString(data['title'], 'title'),
-      description: _requiredString(data['description'], 'description'),
+      hrId: map['hrId'] is String ? map['hrId'] as String : '',
+      title: title,
+      description: map['description'] is String
+          ? map['description'] as String
+          : '',
       requiredSkills: rawSkills is List
           ? rawSkills.whereType<String>().toList()
-          : throw const FormatException(
-              'Project requiredSkills must be a list.',
-            ),
-      deadline: _requiredDate(data['deadline']),
+          : <String>[],
+      deadline: deadline,
     );
   }
 
-  static String _requiredString(dynamic value, String field) {
-    if (value is String && value.trim().isNotEmpty) {
-      return value;
-    }
-    throw FormatException('Project $field is missing or invalid.');
-  }
-
-  static DateTime _requiredDate(dynamic value) {
+  static DateTime? _parseDate(dynamic value) {
     if (value is Timestamp) {
       return value.toDate();
     }
@@ -54,6 +64,6 @@ class Project {
         return date;
       }
     }
-    throw const FormatException('Project deadline is missing or invalid.');
+    return null;
   }
 }

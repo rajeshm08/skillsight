@@ -236,5 +236,30 @@ void main() {
       expect(project.requiredSkills, ['JavaScript', 'SQL']);
       expect(project.deadline, deadline);
     });
+
+    test('reads legacy listings with optional fields missing', () {
+      final deadline = DateTime.utc(2030, 1, 2);
+      final project = Project.tryFromMap({
+        'title': 'Legacy project',
+        'deadline': deadline,
+      }, 'legacy-project');
+
+      expect(project, isNotNull);
+      expect(project!.hrId, isEmpty);
+      expect(project.description, isEmpty);
+      expect(project.requiredSkills, isEmpty);
+      expect(project.deadline, deadline);
+    });
+
+    test('excludes legacy records without a usable title or deadline', () {
+      expect(
+        Project.tryFromMap({'deadline': DateTime.utc(2030)}, 'no-title'),
+        isNull,
+      );
+      expect(
+        Project.tryFromMap({'title': 'No deadline'}, 'no-deadline'),
+        isNull,
+      );
+    });
   });
 }

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/project.dart';
 
@@ -19,7 +20,19 @@ class ProjectService {
       final now = DateTime.now();
       final projects =
           snapshot.docs
-              .map((document) => Project.fromMap(document.data(), document.id))
+              .map((document) {
+                final project = Project.tryFromMap(
+                  document.data(),
+                  document.id,
+                );
+                if (project == null) {
+                  debugPrint(
+                    'Skipping legacy project ${document.id}: missing a valid title or deadline.',
+                  );
+                }
+                return project;
+              })
+              .whereType<Project>()
               .where((project) => project.deadline.isAfter(now))
               .toList()
             ..sort((a, b) => a.deadline.compareTo(b.deadline));

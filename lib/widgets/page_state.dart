@@ -1,11 +1,19 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import 'app_widgets.dart';
 
 void logPageError(String page, Object error, [StackTrace? stackTrace]) {
-  debugPrint('SkillSight error [$page]: $error');
+  if (error is FirebaseException) {
+    debugPrint(
+      'SkillSight Firebase error [$page]: '
+      'plugin=${error.plugin}, code=${error.code}, message=${error.message}',
+    );
+  } else {
+    debugPrint('SkillSight error [$page]: $error');
+  }
   if (stackTrace != null) {
     debugPrintStack(stackTrace: stackTrace, label: 'SkillSight stack');
   }
@@ -21,10 +29,7 @@ class PageLoading extends StatelessWidget {
 }
 
 class PageEmpty extends StatelessWidget {
-  const PageEmpty({
-    super.key,
-    required this.message,
-  });
+  const PageEmpty({super.key, required this.message});
 
   final String message;
 
@@ -35,11 +40,7 @@ class PageEmpty extends StatelessWidget {
 }
 
 class PageError extends StatelessWidget {
-  const PageError({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const PageError({super.key, required this.message, this.onRetry});
 
   final String message;
   final VoidCallback? onRetry;
