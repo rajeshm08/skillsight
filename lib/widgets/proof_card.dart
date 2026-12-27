@@ -149,6 +149,8 @@ class _ProofCardState extends State<ProofCard> {
                   ? 'Explanation score unavailable'
                   : 'Explanation: ${result.explainScore}/100',
             ),
+            Text('Proctoring: ${_proctoringModeLabel(result.proctoringMode)}'),
+            Text('Proctor warnings: ${result.proctorWarnings}'),
             const SizedBox(height: 12),
             Text('Runs: ${result.attempts.length}'),
             Text('Total time: ${totalTime}s'),
@@ -258,4 +260,10 @@ class _ProofCardState extends State<ProofCard> {
       ),
     );
   }
+
+  String _proctoringModeLabel(String mode) => switch (mode) {
+    'camera_and_tab' => 'Camera + tab monitoring',
+    'tab_only' => 'Tab monitoring only',
+    _ => 'Not recorded',
+  };
 }

@@ -27,6 +27,8 @@ class TestResult implements TestEvidence {
     required this.feedback,
     required this.journeySummary,
     required this.createdAt,
+    this.proctoringMode = 'not_recorded',
+    this.proctorWarnings = 0,
   });
 
   final String documentId;
@@ -50,6 +52,10 @@ class TestResult implements TestEvidence {
   final String feedback;
   final String journeySummary;
   final DateTime? createdAt;
+  @override
+  final String proctoringMode;
+  @override
+  final int proctorWarnings;
 
   factory TestResult.fromMap(Map<String, dynamic>? map, String documentId) {
     final data = map ?? <String, dynamic>{};
@@ -96,6 +102,11 @@ class TestResult implements TestEvidence {
       feedback: parseString(data['feedback']),
       journeySummary: parseString(data['journeySummary']),
       createdAt: parseTimestamp(rawCreatedAt),
+      proctoringMode: parseString(
+        data['proctoringMode'],
+        fallback: 'not_recorded',
+      ),
+      proctorWarnings: parseInt(data['proctorWarnings']),
     );
   }
 
@@ -118,6 +129,8 @@ class TestResult implements TestEvidence {
       'answers': answers,
       'feedback': feedback,
       'journeySummary': journeySummary,
+      'proctoringMode': proctoringMode,
+      'proctorWarnings': proctorWarnings,
       if (createdAt != null) 'createdAt': Timestamp.fromDate(createdAt!),
     };
   }

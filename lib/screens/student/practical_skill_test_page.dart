@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../data/practical_tasks.dart';
 import '../../data/seed.dart';
 import '../../data/skills.dart';
+import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
 import '../../models/test_evidence.dart';
 import '../../models/test_result.dart';
@@ -24,11 +25,13 @@ class PracticalSkillTestPage extends StatefulWidget {
     required this.test,
     required this.mcqScore,
     required this.mcqAnswers,
+    this.proctoring,
   });
 
   final McqSkillTest test;
   final int mcqScore;
   final List<String> mcqAnswers;
+  final ProctoringSession? proctoring;
 
   @override
   State<PracticalSkillTestPage> createState() => _PracticalSkillTestPageState();
@@ -242,6 +245,9 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
         'uid': uid,
         'skill': widget.test.skill,
         'method': 'practical',
+        'proctoringMode':
+            widget.proctoring?.mode.storageValue ?? 'not_recorded',
+        'proctorWarnings': widget.proctoring?.warningCount ?? 0,
         'mcqScore': widget.mcqScore,
         'codeScore': _practicalScore,
         'practicalScore': _practicalScore,
@@ -268,6 +274,13 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
               }
             : FieldValue.delete(),
       });
+      final proctoring = widget.proctoring;
+      if (proctoring != null) {
+        await proctoring.finish();
+        if (!mounted || proctoring.isEnded) {
+          return;
+        }
+      }
       await batch.commit();
       if (!mounted) {
         return;
@@ -294,6 +307,11 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
   }
 
   void _retake() {
+    final proctoring = widget.proctoring;
+    if (proctoring != null) {
+      proctoring.requestRetake();
+      return;
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => McqSkillTestPage(test: widget.test),

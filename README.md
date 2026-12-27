@@ -12,6 +12,17 @@ scores equally; existing MCQ-only results remain readable.
 The Skill Tests page also offers a separate optional JavaScript bug-fix task.
 It has its own replay and does not change the scored JavaScript test result.
 
+## Proctored skill tests
+
+All scored skill tests require consent and browser camera permission. Face and
+object checks use the pinned MediaPipe Tasks Vision 0.10.21 browser package;
+video is processed locally and is never recorded or uploaded. Camera violations
+must persist for two seconds, with a shared five-second warning cooldown.
+Students receive two reasoned warnings; a third ends the test without saving a
+score. If the detection models cannot load, students can retry or continue with
+tab monitoring only. The selected mode and warning count are stored with the
+test result and displayed on its Proof Card.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

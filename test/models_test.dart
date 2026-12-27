@@ -93,6 +93,8 @@ void main() {
       expect(map['explainStatus'], 'not_scored');
       expect(map.containsKey('explainScore'), isFalse);
       expect(map['createdAt'], isNull);
+      expect(result.proctoringMode, 'not_recorded');
+      expect(result.proctorWarnings, 0);
     });
 
     test('round trips a result without an explanation score', () {
@@ -112,6 +114,24 @@ void main() {
       expect(result.answers, ['Typed answer one', 'Typed answer two']);
       expect(map.containsKey('explainScore'), isFalse);
       expect(map['explainStatus'], 'not_scored');
+    });
+
+    test('round trips proctoring metadata and keeps legacy defaults', () {
+      final result = TestResult.fromMap(<String, dynamic>{
+        'uid': 'uid-1',
+        'skill': 'Python',
+        'proctoringMode': 'tab_only',
+        'proctorWarnings': 2,
+      }, 'uid-1_python');
+      final legacy = TestResult.fromMap(<String, dynamic>{
+        'uid': 'uid-1',
+        'skill': 'Python',
+      }, 'uid-1_python');
+
+      expect(result.toMap()['proctoringMode'], 'tab_only');
+      expect(result.toMap()['proctorWarnings'], 2);
+      expect(legacy.proctoringMode, 'not_recorded');
+      expect(legacy.proctorWarnings, 0);
     });
 
     test('toMap preserves attempt field names', () {

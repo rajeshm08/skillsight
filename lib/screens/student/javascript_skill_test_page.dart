@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/seed.dart';
 import '../../data/skills.dart';
+import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
 import '../../services/ai_service.dart';
 import '../../services/code_runner.dart';
@@ -16,7 +17,9 @@ import '../../widgets/coding_step.dart';
 import '../../widgets/explain_back_step.dart';
 
 class JavascriptSkillTestPage extends StatefulWidget {
-  const JavascriptSkillTestPage({super.key});
+  const JavascriptSkillTestPage({super.key, this.proctoring});
+
+  final ProctoringSession? proctoring;
 
   @override
   State<JavascriptSkillTestPage> createState() => _SkillTestPageState();
@@ -275,6 +278,9 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         _explainStatus = 'scored';
         _feedback = result.feedback;
       }
+      if (!mounted || widget.proctoring?.isEnded == true) {
+        return;
+      }
 
       final mcqCorrect = _mcqAnswers
           .asMap()
@@ -303,6 +309,13 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
               explainScore: _explainScore!,
             );
       _level = levelForScore(_total);
+      final proctoring = widget.proctoring;
+      if (proctoring != null) {
+        await proctoring.finish();
+        if (!mounted || proctoring.isEnded) {
+          return;
+        }
+      }
       await _saveResult();
       if (!mounted) {
         return;
@@ -367,6 +380,9 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
             .toList(),
         'feedback': _feedback,
         'method': 'practical',
+        'proctoringMode':
+            widget.proctoring?.mode.storageValue ?? 'not_recorded',
+        'proctorWarnings': widget.proctoring?.warningCount ?? 0,
         'createdAt': FieldValue.serverTimestamp(),
       });
       batch.update(firestore.collection('users').doc(uid), <String, dynamic>{
@@ -638,7 +654,12 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () {
-                      setState(_resetTest);
+                      final proctoring = widget.proctoring;
+                      if (proctoring == null) {
+                        setState(_resetTest);
+                      } else {
+                        proctoring.requestRetake();
+                      }
                     },
                     child: const Text('Retake'),
                   ),

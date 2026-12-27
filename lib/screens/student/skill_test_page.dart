@@ -7,6 +7,7 @@ import '../../widgets/app_widgets.dart';
 import 'javascript_bug_fix_task_page.dart';
 import 'javascript_skill_test_page.dart';
 import 'mcq_skill_test_page.dart';
+import 'proctored_skill_test_page.dart';
 
 class SkillTestPage extends StatelessWidget {
   const SkillTestPage({super.key});
@@ -28,7 +29,11 @@ class SkillTestPage extends StatelessWidget {
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => const JavascriptSkillTestPage(),
+                builder: (_) => ProctoredSkillTestPage(
+                  title: 'JavaScript skill test',
+                  testBuilder: (session) =>
+                      JavascriptSkillTestPage(proctoring: session),
+                ),
               ),
             );
           },
@@ -54,7 +59,11 @@ class SkillTestPage extends StatelessWidget {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => McqSkillTestPage(test: test),
+                  builder: (_) => ProctoredSkillTestPage(
+                    title: '${test.skill} skill test',
+                    testBuilder: (session) =>
+                        McqSkillTestPage(test: test, proctoring: session),
+                  ),
                 ),
               );
             },

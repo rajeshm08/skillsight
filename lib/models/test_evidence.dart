@@ -10,6 +10,8 @@ abstract class TestEvidence {
   int get codeScore;
   int? get explainScore;
   String get explainStatus;
+  String get proctoringMode;
+  int get proctorWarnings;
   int? get total;
   String? get level;
   List<CodeAttempt> get attempts;

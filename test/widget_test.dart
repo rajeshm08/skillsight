@@ -132,6 +132,8 @@ void main() {
       'uid': 'student-1',
       'skill': 'JavaScript',
       'explainStatus': 'not_scored',
+      'proctoringMode': 'tab_only',
+      'proctorWarnings': 2,
       'questions': ['Question one', 'Question two'],
       'answers': ['Answer one', 'Answer two'],
     }, 'student-1_javascript');
@@ -147,6 +149,8 @@ void main() {
 
     expect(find.text('Explanation not scored'), findsOneWidget);
     expect(find.text('Explanation: null/100'), findsNothing);
+    expect(find.text('Proctoring: Tab monitoring only'), findsOneWidget);
+    expect(find.text('Proctor warnings: 2'), findsOneWidget);
   });
 
   testWidgets('role mismatch signs out and resets selection on the login',

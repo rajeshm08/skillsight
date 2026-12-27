@@ -7,14 +7,16 @@ import 'package:flutter/material.dart';
 import '../../data/practical_tasks.dart';
 import '../../data/seed.dart';
 import '../../data/skills.dart';
+import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
 import '../../widgets/app_widgets.dart';
 import 'practical_skill_test_page.dart';
 
 class McqSkillTestPage extends StatefulWidget {
-  const McqSkillTestPage({super.key, required this.test});
+  const McqSkillTestPage({super.key, required this.test, this.proctoring});
 
   final McqSkillTest test;
+  final ProctoringSession? proctoring;
 
   @override
   State<McqSkillTestPage> createState() => _McqSkillTestPageState();
@@ -75,6 +77,7 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
           builder: (_) => PracticalSkillTestPage(
             test: widget.test,
             mcqScore: score,
+            proctoring: widget.proctoring,
             mcqAnswers: _answers
                 .map((answer) => answer?.toString() ?? '')
                 .toList(),
@@ -106,6 +109,9 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
         'total': score,
         'level': _level,
         'method': 'mcq',
+        'proctoringMode':
+            widget.proctoring?.mode.storageValue ?? 'not_recorded',
+        'proctorWarnings': widget.proctoring?.warningCount ?? 0,
         'attempts': <Map<String, dynamic>>[],
         'pasteCount': 0,
         'questions': widget.test.questions
@@ -125,6 +131,13 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
               }
             : FieldValue.delete(),
       });
+      final proctoring = widget.proctoring;
+      if (proctoring != null) {
+        await proctoring.finish();
+        if (!mounted || proctoring.isEnded) {
+          return;
+        }
+      }
       await batch.commit();
       if (!mounted) {
         return;
@@ -324,7 +337,12 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () {
-                    setState(_reset);
+                    final proctoring = widget.proctoring;
+                    if (proctoring == null) {
+                      setState(_reset);
+                    } else {
+                      proctoring.requestRetake();
+                    }
                   },
                   child: const Text('Retake'),
                 ),

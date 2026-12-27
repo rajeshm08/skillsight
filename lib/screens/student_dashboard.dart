@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/app_user.dart';
 import '../services/user_service.dart';
 import 'student/jobs_page.dart';
+import 'student/proctored_skill_test_page.dart';
 import 'student/mcq_skill_test_page.dart';
 import 'student/javascript_skill_test_page.dart';
 import 'student/my_skills_page.dart';
@@ -76,7 +77,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
     if (skill == 'JavaScript') {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => const JavascriptSkillTestPage(),
+          builder: (_) => ProctoredSkillTestPage(
+            title: 'JavaScript skill test',
+            onEnded: _returnToSkillTests,
+            testBuilder: (session) =>
+                JavascriptSkillTestPage(proctoring: session),
+          ),
         ),
       );
       return;
@@ -87,9 +93,22 @@ class _StudentDashboardState extends State<StudentDashboard> {
     }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => McqSkillTestPage(test: test.first),
+        builder: (_) => ProctoredSkillTestPage(
+          title: '${test.first.skill} skill test',
+          onEnded: _returnToSkillTests,
+          testBuilder: (session) =>
+              McqSkillTestPage(test: test.first, proctoring: session),
+        ),
       ),
     );
+  }
+
+  void _returnToSkillTests() {
+    if (mounted) {
+      setState(() {
+        _selectedIndex = 2;
+      });
+    }
   }
 
   Widget _pageForIndex(int index, AppUser user) {
