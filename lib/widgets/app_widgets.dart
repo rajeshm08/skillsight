@@ -110,7 +110,7 @@ class _AppShellState extends State<AppShell> {
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1100),
+                    constraints: const BoxConstraints(maxWidth: 1120),
                     child: widget.child,
                   ),
                 ),
@@ -165,22 +165,22 @@ class _AppShellState extends State<AppShell> {
 
   Widget _sidebar() {
     return SizedBox(
-      width: 240,
+      width: 248,
       child: ColoredBox(
         color: AppColors.sidebar,
         child: Column(
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(20, 24, 16, 24),
+              padding: EdgeInsets.fromLTRB(24, 24, 16, 24),
               child: Row(
                 children: [
-                  Icon(Icons.insights, color: Colors.white),
+                  Icon(Icons.insights, color: AppColors.primary),
                   SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'SkillSight AI',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.text,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -195,25 +195,29 @@ class _AppShellState extends State<AppShell> {
                 children: widget.destinations.asMap().entries.map((entry) {
                   final selected = entry.key == widget.selectedIndex;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Material(
                       type: MaterialType.transparency,
                       child: ListTile(
                         selected: selected,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        selectedTileColor: Colors.white.withValues(alpha: 0.12),
+                        selectedTileColor: AppColors.primary.withValues(
+                          alpha: 0.09,
+                        ),
                         leading: Icon(
                           selected
                               ? entry.value.selectedIcon
                               : entry.value.icon,
-                          color: selected ? Colors.white : Colors.white70,
+                          color: selected ? AppColors.primary : AppColors.muted,
                         ),
                         title: Text(
                           entry.value.label,
                           style: TextStyle(
-                            color: selected ? Colors.white : Colors.white70,
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.text,
                             fontWeight: selected
                                 ? FontWeight.w600
                                 : FontWeight.w400,
@@ -283,7 +287,7 @@ class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding = const EdgeInsets.all(24),
     this.title,
   });
 

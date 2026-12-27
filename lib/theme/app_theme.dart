@@ -4,16 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 abstract final class AppColors {
-  static const sidebar = Color(0xFF101B3A);
-  static const background = Color(0xFFF3F5FA);
+  static const sidebar = Color(0xFFFFFFFF);
+  static const background = Color(0xFFF7F8FA);
   static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF14213D);
-  static const muted = Color(0xFF5B6478);
-  static const primary = Color(0xFF2F5BEA);
-  static const pass = Color(0xFF12805C);
+  static const text = Color(0xFF111827);
+  static const muted = Color(0xFF6B7280);
+  static const primary = Color(0xFF0F766E);
+  static const pass = Color(0xFF0F766E);
   static const partial = Color(0xFFB45309);
-  static const fail = Color(0xFFC2362B);
-  static const border = Color(0xFFDDE3EE);
+  static const fail = Color(0xFFB91C1C);
+  static const border = Color(0xFFE5E7EB);
 }
 
 abstract final class AppTheme {
@@ -22,19 +22,31 @@ abstract final class AppTheme {
     final textTheme = TextTheme(
       displayLarge: googleTextTheme.displayLarge,
       displayMedium: googleTextTheme.displayMedium,
-      displaySmall: googleTextTheme.displaySmall?.copyWith(fontSize: 28),
+      displaySmall: googleTextTheme.displaySmall?.copyWith(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+      ),
       headlineLarge: googleTextTheme.headlineLarge,
       headlineMedium: googleTextTheme.headlineMedium,
-      headlineSmall: googleTextTheme.headlineSmall?.copyWith(fontSize: 28),
-      titleLarge: googleTextTheme.titleLarge?.copyWith(fontSize: 18),
-      titleMedium: googleTextTheme.titleMedium?.copyWith(fontSize: 15),
-      titleSmall: googleTextTheme.titleSmall,
+      headlineSmall: googleTextTheme.headlineSmall?.copyWith(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+      ),
+      titleLarge: googleTextTheme.titleLarge?.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+      ),
+      titleMedium: googleTextTheme.titleMedium?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+      titleSmall: googleTextTheme.titleSmall?.copyWith(fontSize: 13),
       bodyLarge: googleTextTheme.bodyLarge?.copyWith(fontSize: 15),
       bodyMedium: googleTextTheme.bodyMedium?.copyWith(fontSize: 15),
       bodySmall: googleTextTheme.bodySmall?.copyWith(fontSize: 13),
-      labelLarge: googleTextTheme.labelLarge,
-      labelMedium: googleTextTheme.labelMedium,
-      labelSmall: googleTextTheme.labelSmall,
+      labelLarge: googleTextTheme.labelLarge?.copyWith(fontSize: 15),
+      labelMedium: googleTextTheme.labelMedium?.copyWith(fontSize: 13),
+      labelSmall: googleTextTheme.labelSmall?.copyWith(fontSize: 13),
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -77,15 +89,15 @@ abstract final class AppTheme {
         fillColor: AppColors.surface,
         hintStyle: const TextStyle(color: AppColors.muted),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
       ),
@@ -93,19 +105,19 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          side: const BorderSide(color: AppColors.border),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
