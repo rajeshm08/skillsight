@@ -153,33 +153,36 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
               const EmptyState(message: 'No visible students match.')
             else
               ...students.map(
-                (student) => SectionCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        student.name.isEmpty ? student.email : student.name,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 4),
-                      Text('${student.phone} · ${student.city}'),
-                      const SizedBox(height: 8),
-                      SkillBadge(
-                        label: _skill,
-                        score: student.verifiedSkills[_skill]?.score,
-                        level: student.verifiedSkills[_skill]?.level,
-                        method: student.verifiedSkills[_skill]?.method,
-                        selfClaimed: student.verifiedSkills[_skill] == null,
-                      ),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FilledButton(
-                          onPressed: () => _openStudent(student),
-                          child: const Text('View profile'),
+                (student) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: SectionCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          student.name.isEmpty ? student.email : student.name,
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text('${student.phone} · ${student.city}'),
+                        const SizedBox(height: 8),
+                        SkillBadge(
+                          label: _skill,
+                          score: student.verifiedSkills[_skill]?.score,
+                          level: student.verifiedSkills[_skill]?.level,
+                          method: student.verifiedSkills[_skill]?.method,
+                          selfClaimed: student.verifiedSkills[_skill] == null,
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: FilledButton(
+                            onPressed: () => _openStudent(student),
+                            child: const Text('View profile'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -202,6 +205,7 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
             child: StudentDetailScreen(student: student),
           ),
         ),
+        barrierColor: Colors.transparent,
       );
       return;
     }

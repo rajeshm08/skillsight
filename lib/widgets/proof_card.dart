@@ -113,6 +113,34 @@ class _ProofCardState extends State<ProofCard> {
               'Proof Card · ${result.skill}',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
+            if (result.total != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Score', style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      '${result.total}/100',
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: result.total!.clamp(0, 100) / 100,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -165,7 +193,9 @@ class _ProofCardState extends State<ProofCard> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: result.attempts.map((attempt) {
+                children: result.attempts.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final attempt = entry.value;
                   final testCount = attempt.testCount ?? result.testCount ?? 0;
                   final color = attempt.passedCount == 0
                       ? AppColors.fail
@@ -176,11 +206,29 @@ class _ProofCardState extends State<ProofCard> {
                     message:
                         '${attempt.passedCount}/$testCount passed · ${attempt.seconds}s',
                     child: Container(
-                      width: 18,
-                      height: 18,
+                      width: 68,
+                      height: 42,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
                       decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
+                        color: color.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            testCount > 0 && attempt.passedCount >= testCount
+                                ? Icons.check_circle
+                                : Icons.circle,
+                            size: 14,
+                            color: color,
+                          ),
+                          const SizedBox(width: 4),
+                          Text('${index + 1}'),
+                        ],
                       ),
                     ),
                   );
@@ -243,7 +291,7 @@ class _ProofCardState extends State<ProofCard> {
                   label: const Text('Watch replay'),
                 ),
                 if (widget.canGenerateSummary && _journeySummary.isEmpty)
-                  FilledButton.tonal(
+                  OutlinedButton(
                     onPressed: _isGenerating ? null : _generateSummary,
                     child: Text(
                       _isGenerating

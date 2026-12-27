@@ -491,16 +491,42 @@ class JobCard extends StatelessWidget {
           ),
           if (matchedSkills.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              'Met: ${matchedSkills.join(', ')}',
-              style: const TextStyle(color: AppColors.pass),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Met:'),
+                ...matchedSkills.map(
+                  (skill) => Chip(
+                    label: Text(skill),
+                    backgroundColor: AppColors.pass.withValues(alpha: 0.08),
+                    side: BorderSide(
+                      color: AppColors.pass.withValues(alpha: 0.2),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
           if (missingSkills.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(
-              'Missing: ${missingSkills.join(', ')}',
-              style: const TextStyle(color: AppColors.partial),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Missing:'),
+                ...missingSkills.map(
+                  (skill) => Chip(
+                    label: Text(skill),
+                    backgroundColor: AppColors.partial.withValues(alpha: 0.08),
+                    side: BorderSide(
+                      color: AppColors.partial.withValues(alpha: 0.2),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
           const SizedBox(height: 8),

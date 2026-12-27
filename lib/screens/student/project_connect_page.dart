@@ -7,6 +7,7 @@ import '../../domain/project_matching.dart';
 import '../../models/app_user.dart';
 import '../../models/project.dart';
 import '../../services/project_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 
@@ -41,15 +42,18 @@ class ProjectConnectPage extends StatelessWidget {
           return const PageEmpty(message: 'No open HR projects are available.');
         }
         return ListView(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
           children: [
             const Text(
               'HR projects',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 4),
-            const Text('Match is based on your verified skills.'),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            const Text(
+              'Match is based on your verified skills.',
+              style: TextStyle(color: AppColors.muted),
+            ),
+            const SizedBox(height: 16),
             ...projects.map(
               (project) => _StudentProjectCard(project: project, user: user),
             ),
@@ -111,7 +115,7 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
     return Card(
       key: ValueKey('student-project-${widget.project.id}'),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -136,7 +140,7 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
                 MatchRing(percent: match.percent, size: 56),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             Text(widget.project.description),
             const SizedBox(height: 12),
             Wrap(

@@ -229,9 +229,9 @@ class _ProfilePageState extends State<ProfilePage> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 CircleAvatar(
-                  radius: 36,
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  radius: 32,
+                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                  foregroundColor: AppColors.primary,
                   child: Text(initials.isEmpty ? '?' : initials),
                 ),
                 ConstrainedBox(
@@ -271,7 +271,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         SectionCard(
           title: 'Profile completion',
           child: Column(
@@ -285,7 +285,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         SectionCard(
           title: 'Skills',
           child: user.skills.isEmpty
@@ -303,7 +303,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       .toList(),
                 ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         SectionCard(
           title: 'Knowledge',
           child: Column(
@@ -331,7 +331,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
         SectionCard(
           title: 'Projects',
           child: user.projects.isEmpty
