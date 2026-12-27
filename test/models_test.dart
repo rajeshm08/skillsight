@@ -1,0 +1,184 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:skillsight/models/app_user.dart';
+import 'package:skillsight/models/test_result.dart';
+import 'package:skillsight/models/demo_job.dart';
+
+void main() {
+  group('AppUser', () {
+    test('fromMap uses safe defaults for missing fields', () {
+      final user = AppUser.fromMap(null, 'uid-1');
+
+      expect(user.uid, 'uid-1');
+      expect(user.role, 'student');
+      expect(user.name, '');
+      expect(user.cgpa, 0);
+      expect(user.phone, '');
+      expect(user.city, '');
+      expect(user.skills, isEmpty);
+      expect(user.languages, isEmpty);
+      expect(user.preferredRoles, isEmpty);
+      expect(user.hrVisible, isFalse);
+      expect(user.onboardingComplete, isFalse);
+      expect(user.certifications, isEmpty);
+      expect(user.projects, isEmpty);
+      expect(user.claimedSkills, isEmpty);
+      expect(user.verifiedSkills, isEmpty);
+    });
+
+    test('toMap preserves existing field names and types', () {
+      final user = AppUser.fromMap(<String, dynamic>{
+        'name': 'Student',
+        'email': 'student@example.com',
+        'role': 'student',
+        'phone': '123',
+        'city': 'City',
+        'college': 'College',
+        'degree': 'BSc',
+        'year': '3',
+        'cgpa': 8.5,
+        'skills': {'JavaScript': 'Intermediate'},
+        'certifications': ['Certificate'],
+        'projects': [
+          {'title': 'Project', 'desc': 'Desc', 'link': 'https://example.com'},
+        ],
+        'claimedSkills': ['JavaScript'],
+        'languages': ['English'],
+        'preferredRoles': ['Frontend Developer'],
+        'jobPreference': 'job',
+        'preferredLocations': ['Remote'],
+        'verifiedSkills': {
+          'JavaScript': {'score': 75, 'level': 'Strong'},
+        },
+        'hrVisible': true,
+        'onboardingStep': 5,
+        'onboardingComplete': true,
+        'weeklyPlans': {'job': 'Plan'},
+        'dreamRole': 'Frontend Developer',
+      }, 'uid-1');
+
+      final map = user.toMap();
+
+      expect(map['role'], 'student');
+      expect(map['cgpa'], 8.5);
+      expect(map['phone'], '123');
+      expect(map['city'], 'City');
+      expect(map['skills'], {'JavaScript': 'Intermediate'});
+      expect(map['certifications'], ['Certificate']);
+      expect(map['projects'], [
+        {'title': 'Project', 'desc': 'Desc', 'link': 'https://example.com'},
+      ]);
+      expect(map['verifiedSkills'], {
+        'JavaScript': {
+          'score': 75,
+          'level': 'Strong',
+          'method': 'practical',
+        },
+      });
+      expect(map['hrVisible'], isTrue);
+      expect(map['onboardingComplete'], isTrue);
+    });
+  });
+
+  group('TestResult', () {
+    test('fromMap and toMap handle missing fields', () {
+      final result = TestResult.fromMap(null, 'uid-1_javascript');
+      final map = result.toMap();
+
+      expect(result.documentId, 'uid-1_javascript');
+      expect(result.uid, '');
+      expect(result.skill, 'JavaScript');
+      expect(result.level, 'Beginner');
+      expect(result.explainScore, isNull);
+      expect(result.explainStatus, 'not_scored');
+      expect(result.attempts, isEmpty);
+      expect(map['attempts'], isEmpty);
+      expect(map['questions'], isEmpty);
+      expect(map['explainStatus'], 'not_scored');
+      expect(map.containsKey('explainScore'), isFalse);
+      expect(map['createdAt'], isNull);
+    });
+
+    test('round trips a result without an explanation score', () {
+      final result = TestResult.fromMap(<String, dynamic>{
+        'uid': 'uid-1',
+        'skill': 'JavaScript',
+        'explainStatus': 'not_scored',
+        'questions': ['Static question one', 'Static question two'],
+        'answers': ['Typed answer one', 'Typed answer two'],
+      }, 'uid-1_javascript');
+
+      final map = result.toMap();
+
+      expect(result.explainScore, isNull);
+      expect(result.explainStatus, 'not_scored');
+      expect(result.questions, ['Static question one', 'Static question two']);
+      expect(result.answers, ['Typed answer one', 'Typed answer two']);
+      expect(map.containsKey('explainScore'), isFalse);
+      expect(map['explainStatus'], 'not_scored');
+    });
+
+    test('toMap preserves attempt field names', () {
+      final result = TestResult.fromMap(<String, dynamic>{
+        'uid': 'uid-1',
+        'skill': 'JavaScript',
+        'mcqScore': 80,
+        'codeScore': 100,
+        'explainScore': 90,
+        'total': 88,
+        'level': 'Strong',
+        'attempts': [
+          {
+            'code': 'function solve(input) {}',
+            'seconds': 12,
+            'passedCount': 6,
+            'errorText': '',
+          },
+        ],
+        'pasteCount': 1,
+        'questions': ['Question'],
+        'answers': ['Answer'],
+        'feedback': 'Good',
+        'journeySummary': 'Summary',
+      }, 'uid-1_javascript');
+
+      final map = result.toMap();
+
+      expect(map['attempts'], [
+        {
+          'code': 'function solve(input) {}',
+          'seconds': 12,
+          'passedCount': 6,
+          'errorText': '',
+        },
+      ]);
+      expect(map['pasteCount'], 1);
+      expect(map['journeySummary'], 'Summary');
+    });
+  });
+
+  group('DemoJob', () {
+    test('fromMap preserves demo job fields', () {
+      final deadline = DateTime.utc(2030, 1, 2);
+      final job = DemoJob.fromMap(<String, dynamic>{
+        'id': 'job-1',
+        'title': 'Developer',
+        'role': 'Frontend Developer',
+        'company': 'Company',
+        'location': 'Remote',
+        'type': 'job',
+        'stipendOrSalary': '100000',
+        'requiredSkills': ['JavaScript'],
+        'description': 'Description',
+        'applyUrl': 'https://example.com/apply',
+        'deadline': deadline.toIso8601String(),
+        'isDemo': true,
+      });
+
+      expect(job.id, 'job-1');
+      expect(job.role, 'Frontend Developer');
+      expect(job.requiredSkills, ['JavaScript']);
+      expect(job.deadline, deadline);
+      expect(job.isDemo, isTrue);
+    });
+  });
+}

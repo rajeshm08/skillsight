@@ -1,0 +1,874 @@
+[
+ {
+  "id": "demo_01",
+  "title": "Frontend Developer Intern",
+  "role": "Frontend Developer",
+  "company": "Kovai Softworks (Demo)",
+  "location": "Coimbatore",
+  "type": "internship",
+  "stipendOrSalary": "₹8,000/month",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript",
+   "React",
+   "Git"
+  ],
+  "description": "Sample Frontend Developer opening for testing. Needs HTML & CSS, JavaScript, React, Git.",
+  "applyUrl": "https://example.com/apply/demo_01",
+  "deadline": "2027-02-01",
+  "isDemo": true
+ },
+ {
+  "id": "demo_02",
+  "title": "Flutter Developer (Fresher)",
+  "role": "Flutter Developer",
+  "company": "BlueKite Systems (Demo)",
+  "location": "Chennai",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "Flutter/Dart",
+   "Firebase",
+   "Git"
+  ],
+  "description": "Sample Flutter Developer opening for testing. Needs Flutter/Dart, Firebase, Git.",
+  "applyUrl": "https://example.com/apply/demo_02",
+  "deadline": "2027-02-03",
+  "isDemo": true
+ },
+ {
+  "id": "demo_03",
+  "title": "Python Developer Intern",
+  "role": "Python Developer",
+  "company": "Thendral Apps (Demo)",
+  "location": "Bengaluru",
+  "type": "internship",
+  "stipendOrSalary": "₹12,000/month",
+  "requiredSkills": [
+   "Python",
+   "SQL",
+   "Git"
+  ],
+  "description": "Sample Python Developer opening for testing. Needs Python, SQL, Git.",
+  "applyUrl": "https://example.com/apply/demo_03",
+  "deadline": "2027-02-05",
+  "isDemo": true
+ },
+ {
+  "id": "demo_04",
+  "title": "Data Analyst (Fresher)",
+  "role": "Data Analyst",
+  "company": "Vaanam Solutions (Demo)",
+  "location": "Remote",
+  "type": "job",
+  "stipendOrSalary": "₹6-7 LPA",
+  "requiredSkills": [
+   "SQL",
+   "Python",
+   "Excel"
+  ],
+  "description": "Sample Data Analyst opening for testing. Needs SQL, Python, Excel.",
+  "applyUrl": "https://example.com/apply/demo_04",
+  "deadline": "2027-02-07",
+  "isDemo": true
+ },
+ {
+  "id": "demo_05",
+  "title": "Web Developer Intern",
+  "role": "Web Developer",
+  "company": "Marutham Tech (Demo)",
+  "location": "Madurai",
+  "type": "internship",
+  "stipendOrSalary": "₹16,000/month",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript",
+   "Firebase"
+  ],
+  "description": "Sample Web Developer opening for testing. Needs HTML & CSS, JavaScript, Firebase.",
+  "applyUrl": "https://example.com/apply/demo_05",
+  "deadline": "2027-02-09",
+  "isDemo": true
+ },
+ {
+  "id": "demo_06",
+  "title": "Backend Developer (Fresher)",
+  "role": "Backend Developer",
+  "company": "DataNest Demo (Demo)",
+  "location": "Hyderabad",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "Java",
+   "SQL",
+   "Git"
+  ],
+  "description": "Sample Backend Developer opening for testing. Needs Java, SQL, Git.",
+  "applyUrl": "https://example.com/apply/demo_06",
+  "deadline": "2027-02-11",
+  "isDemo": true
+ },
+ {
+  "id": "demo_07",
+  "title": "UI/UX Designer Intern",
+  "role": "UI/UX Designer",
+  "company": "Sirpi Digital (Demo)",
+  "location": "Tiruppur",
+  "type": "internship",
+  "stipendOrSalary": "₹10,000/month",
+  "requiredSkills": [
+   "Figma",
+   "HTML & CSS"
+  ],
+  "description": "Sample UI/UX Designer opening for testing. Needs Figma, HTML & CSS.",
+  "applyUrl": "https://example.com/apply/demo_07",
+  "deadline": "2027-02-13",
+  "isDemo": true
+ },
+ {
+  "id": "demo_08",
+  "title": "QA Tester (Fresher)",
+  "role": "QA Tester",
+  "company": "Nilgiri Labs (Demo)",
+  "location": "Coimbatore",
+  "type": "job",
+  "stipendOrSalary": "₹6-7 LPA",
+  "requiredSkills": [
+   "JavaScript",
+   "SQL"
+  ],
+  "description": "Sample QA Tester opening for testing. Needs JavaScript, SQL.",
+  "applyUrl": "https://example.com/apply/demo_08",
+  "deadline": "2027-02-15",
+  "isDemo": true
+ },
+ {
+  "id": "demo_09",
+  "title": "Business Analyst Intern",
+  "role": "Business Analyst",
+  "company": "Pixel Theni Studio (Demo)",
+  "location": "Chennai",
+  "type": "internship",
+  "stipendOrSalary": "₹14,000/month",
+  "requiredSkills": [
+   "Excel",
+   "SQL"
+  ],
+  "description": "Sample Business Analyst opening for testing. Needs Excel, SQL.",
+  "applyUrl": "https://example.com/apply/demo_09",
+  "deadline": "2027-02-17",
+  "isDemo": true
+ },
+ {
+  "id": "demo_10",
+  "title": "Full Stack Developer (Fresher)",
+  "role": "Full Stack Developer",
+  "company": "CodeAruvi (Demo)",
+  "location": "Bengaluru",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "JavaScript",
+   "React",
+   "SQL",
+   "Git"
+  ],
+  "description": "Sample Full Stack Developer opening for testing. Needs JavaScript, React, SQL, Git.",
+  "applyUrl": "https://example.com/apply/demo_10",
+  "deadline": "2027-02-19",
+  "isDemo": true
+ },
+ {
+  "id": "demo_11",
+  "title": "Frontend Developer (Fresher)",
+  "role": "Frontend Developer",
+  "company": "Nilgiri Labs (Demo)",
+  "location": "Remote",
+  "type": "job",
+  "stipendOrSalary": "₹5-6 LPA",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript",
+   "React"
+  ],
+  "description": "Sample Frontend Developer opening for testing. Needs HTML & CSS, JavaScript, React.",
+  "applyUrl": "https://example.com/apply/demo_11",
+  "deadline": "2027-02-21",
+  "isDemo": true
+ },
+ {
+  "id": "demo_12",
+  "title": "Flutter Developer Intern",
+  "role": "Flutter Developer",
+  "company": "Pixel Theni Studio (Demo)",
+  "location": "Madurai",
+  "type": "internship",
+  "stipendOrSalary": "₹10,000/month",
+  "requiredSkills": [
+   "Flutter/Dart",
+   "Firebase"
+  ],
+  "description": "Sample Flutter Developer opening for testing. Needs Flutter/Dart, Firebase.",
+  "applyUrl": "https://example.com/apply/demo_12",
+  "deadline": "2027-02-23",
+  "isDemo": true
+ },
+ {
+  "id": "demo_13",
+  "title": "Python Developer (Fresher)",
+  "role": "Python Developer",
+  "company": "CodeAruvi (Demo)",
+  "location": "Hyderabad",
+  "type": "job",
+  "stipendOrSalary": "₹3-4 LPA",
+  "requiredSkills": [
+   "Python",
+   "SQL"
+  ],
+  "description": "Sample Python Developer opening for testing. Needs Python, SQL.",
+  "applyUrl": "https://example.com/apply/demo_13",
+  "deadline": "2027-02-25",
+  "isDemo": true
+ },
+ {
+  "id": "demo_14",
+  "title": "Data Analyst Intern",
+  "role": "Data Analyst",
+  "company": "Kovai Softworks (Demo)",
+  "location": "Tiruppur",
+  "type": "internship",
+  "stipendOrSalary": "₹14,000/month",
+  "requiredSkills": [
+   "SQL",
+   "Python"
+  ],
+  "description": "Sample Data Analyst opening for testing. Needs SQL, Python.",
+  "applyUrl": "https://example.com/apply/demo_14",
+  "deadline": "2027-02-27",
+  "isDemo": true
+ },
+ {
+  "id": "demo_15",
+  "title": "Web Developer (Fresher)",
+  "role": "Web Developer",
+  "company": "BlueKite Systems (Demo)",
+  "location": "Coimbatore",
+  "type": "job",
+  "stipendOrSalary": "₹5-6 LPA",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript"
+  ],
+  "description": "Sample Web Developer opening for testing. Needs HTML & CSS, JavaScript.",
+  "applyUrl": "https://example.com/apply/demo_15",
+  "deadline": "2027-03-01",
+  "isDemo": true
+ },
+ {
+  "id": "demo_16",
+  "title": "Backend Developer Intern",
+  "role": "Backend Developer",
+  "company": "Thendral Apps (Demo)",
+  "location": "Chennai",
+  "type": "internship",
+  "stipendOrSalary": "₹8,000/month",
+  "requiredSkills": [
+   "Java",
+   "SQL"
+  ],
+  "description": "Sample Backend Developer opening for testing. Needs Java, SQL.",
+  "applyUrl": "https://example.com/apply/demo_16",
+  "deadline": "2027-03-03",
+  "isDemo": true
+ },
+ {
+  "id": "demo_17",
+  "title": "UI/UX Designer (Fresher)",
+  "role": "UI/UX Designer",
+  "company": "Vaanam Solutions (Demo)",
+  "location": "Bengaluru",
+  "type": "job",
+  "stipendOrSalary": "₹3-4 LPA",
+  "requiredSkills": [
+   "Figma",
+   "HTML & CSS"
+  ],
+  "description": "Sample UI/UX Designer opening for testing. Needs Figma, HTML & CSS.",
+  "applyUrl": "https://example.com/apply/demo_17",
+  "deadline": "2027-03-05",
+  "isDemo": true
+ },
+ {
+  "id": "demo_18",
+  "title": "QA Tester Intern",
+  "role": "QA Tester",
+  "company": "Marutham Tech (Demo)",
+  "location": "Remote",
+  "type": "internship",
+  "stipendOrSalary": "₹12,000/month",
+  "requiredSkills": [
+   "JavaScript",
+   "SQL"
+  ],
+  "description": "Sample QA Tester opening for testing. Needs JavaScript, SQL.",
+  "applyUrl": "https://example.com/apply/demo_18",
+  "deadline": "2027-03-07",
+  "isDemo": true
+ },
+ {
+  "id": "demo_19",
+  "title": "Business Analyst (Fresher)",
+  "role": "Business Analyst",
+  "company": "DataNest Demo (Demo)",
+  "location": "Madurai",
+  "type": "job",
+  "stipendOrSalary": "₹5-6 LPA",
+  "requiredSkills": [
+   "Excel",
+   "SQL"
+  ],
+  "description": "Sample Business Analyst opening for testing. Needs Excel, SQL.",
+  "applyUrl": "https://example.com/apply/demo_19",
+  "deadline": "2027-03-09",
+  "isDemo": true
+ },
+ {
+  "id": "demo_20",
+  "title": "Full Stack Developer Intern",
+  "role": "Full Stack Developer",
+  "company": "Sirpi Digital (Demo)",
+  "location": "Hyderabad",
+  "type": "internship",
+  "stipendOrSalary": "₹16,000/month",
+  "requiredSkills": [
+   "JavaScript",
+   "React",
+   "SQL"
+  ],
+  "description": "Sample Full Stack Developer opening for testing. Needs JavaScript, React, SQL.",
+  "applyUrl": "https://example.com/apply/demo_20",
+  "deadline": "2027-03-11",
+  "isDemo": true
+ },
+ {
+  "id": "demo_21",
+  "title": "Frontend Developer Intern",
+  "role": "Frontend Developer",
+  "company": "Marutham Tech (Demo)",
+  "location": "Tiruppur",
+  "type": "internship",
+  "stipendOrSalary": "₹8,000/month",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript"
+  ],
+  "description": "Sample Frontend Developer opening for testing. Needs HTML & CSS, JavaScript.",
+  "applyUrl": "https://example.com/apply/demo_21",
+  "deadline": "2027-03-13",
+  "isDemo": true
+ },
+ {
+  "id": "demo_22",
+  "title": "Flutter Developer (Fresher)",
+  "role": "Flutter Developer",
+  "company": "DataNest Demo (Demo)",
+  "location": "Coimbatore",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "Flutter/Dart",
+   "Firebase"
+  ],
+  "description": "Sample Flutter Developer opening for testing. Needs Flutter/Dart, Firebase.",
+  "applyUrl": "https://example.com/apply/demo_22",
+  "deadline": "2027-03-15",
+  "isDemo": true
+ },
+ {
+  "id": "demo_23",
+  "title": "Python Developer Intern",
+  "role": "Python Developer",
+  "company": "Sirpi Digital (Demo)",
+  "location": "Chennai",
+  "type": "internship",
+  "stipendOrSalary": "₹12,000/month",
+  "requiredSkills": [
+   "Python",
+   "SQL"
+  ],
+  "description": "Sample Python Developer opening for testing. Needs Python, SQL.",
+  "applyUrl": "https://example.com/apply/demo_23",
+  "deadline": "2027-03-17",
+  "isDemo": true
+ },
+ {
+  "id": "demo_24",
+  "title": "Data Analyst (Fresher)",
+  "role": "Data Analyst",
+  "company": "Nilgiri Labs (Demo)",
+  "location": "Bengaluru",
+  "type": "job",
+  "stipendOrSalary": "₹6-7 LPA",
+  "requiredSkills": [
+   "SQL",
+   "Python"
+  ],
+  "description": "Sample Data Analyst opening for testing. Needs SQL, Python.",
+  "applyUrl": "https://example.com/apply/demo_24",
+  "deadline": "2027-03-19",
+  "isDemo": true
+ },
+ {
+  "id": "demo_25",
+  "title": "Web Developer Intern",
+  "role": "Web Developer",
+  "company": "Pixel Theni Studio (Demo)",
+  "location": "Remote",
+  "type": "internship",
+  "stipendOrSalary": "₹16,000/month",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript"
+  ],
+  "description": "Sample Web Developer opening for testing. Needs HTML & CSS, JavaScript.",
+  "applyUrl": "https://example.com/apply/demo_25",
+  "deadline": "2027-03-21",
+  "isDemo": true
+ },
+ {
+  "id": "demo_26",
+  "title": "Backend Developer (Fresher)",
+  "role": "Backend Developer",
+  "company": "CodeAruvi (Demo)",
+  "location": "Madurai",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "Java",
+   "SQL"
+  ],
+  "description": "Sample Backend Developer opening for testing. Needs Java, SQL.",
+  "applyUrl": "https://example.com/apply/demo_26",
+  "deadline": "2027-03-23",
+  "isDemo": true
+ },
+ {
+  "id": "demo_27",
+  "title": "UI/UX Designer Intern",
+  "role": "UI/UX Designer",
+  "company": "Kovai Softworks (Demo)",
+  "location": "Hyderabad",
+  "type": "internship",
+  "stipendOrSalary": "₹10,000/month",
+  "requiredSkills": [
+   "Figma",
+   "HTML & CSS"
+  ],
+  "description": "Sample UI/UX Designer opening for testing. Needs Figma, HTML & CSS.",
+  "applyUrl": "https://example.com/apply/demo_27",
+  "deadline": "2027-03-25",
+  "isDemo": true
+ },
+ {
+  "id": "demo_28",
+  "title": "QA Tester (Fresher)",
+  "role": "QA Tester",
+  "company": "BlueKite Systems (Demo)",
+  "location": "Tiruppur",
+  "type": "job",
+  "stipendOrSalary": "₹6-7 LPA",
+  "requiredSkills": [
+   "JavaScript",
+   "SQL"
+  ],
+  "description": "Sample QA Tester opening for testing. Needs JavaScript, SQL.",
+  "applyUrl": "https://example.com/apply/demo_28",
+  "deadline": "2027-03-27",
+  "isDemo": true
+ },
+ {
+  "id": "demo_29",
+  "title": "Business Analyst Intern",
+  "role": "Business Analyst",
+  "company": "Thendral Apps (Demo)",
+  "location": "Coimbatore",
+  "type": "internship",
+  "stipendOrSalary": "₹14,000/month",
+  "requiredSkills": [
+   "Excel",
+   "SQL"
+  ],
+  "description": "Sample Business Analyst opening for testing. Needs Excel, SQL.",
+  "applyUrl": "https://example.com/apply/demo_29",
+  "deadline": "2027-03-29",
+  "isDemo": true
+ },
+ {
+  "id": "demo_30",
+  "title": "Full Stack Developer (Fresher)",
+  "role": "Full Stack Developer",
+  "company": "Vaanam Solutions (Demo)",
+  "location": "Chennai",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "JavaScript",
+   "React"
+  ],
+  "description": "Sample Full Stack Developer opening for testing. Needs JavaScript, React.",
+  "applyUrl": "https://example.com/apply/demo_30",
+  "deadline": "2027-03-31",
+  "isDemo": true
+ },
+ {
+  "id": "demo_31",
+  "title": "Frontend Developer (Fresher)",
+  "role": "Frontend Developer",
+  "company": "BlueKite Systems (Demo)",
+  "location": "Bengaluru",
+  "type": "job",
+  "stipendOrSalary": "₹5-6 LPA",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript",
+   "React",
+   "Git"
+  ],
+  "description": "Sample Frontend Developer opening for testing. Needs HTML & CSS, JavaScript, React, Git.",
+  "applyUrl": "https://example.com/apply/demo_31",
+  "deadline": "2027-04-02",
+  "isDemo": true
+ },
+ {
+  "id": "demo_32",
+  "title": "Flutter Developer Intern",
+  "role": "Flutter Developer",
+  "company": "Thendral Apps (Demo)",
+  "location": "Remote",
+  "type": "internship",
+  "stipendOrSalary": "₹10,000/month",
+  "requiredSkills": [
+   "Flutter/Dart",
+   "Firebase",
+   "Git"
+  ],
+  "description": "Sample Flutter Developer opening for testing. Needs Flutter/Dart, Firebase, Git.",
+  "applyUrl": "https://example.com/apply/demo_32",
+  "deadline": "2027-04-04",
+  "isDemo": true
+ },
+ {
+  "id": "demo_33",
+  "title": "Python Developer (Fresher)",
+  "role": "Python Developer",
+  "company": "Vaanam Solutions (Demo)",
+  "location": "Madurai",
+  "type": "job",
+  "stipendOrSalary": "₹3-4 LPA",
+  "requiredSkills": [
+   "Python",
+   "SQL",
+   "Git"
+  ],
+  "description": "Sample Python Developer opening for testing. Needs Python, SQL, Git.",
+  "applyUrl": "https://example.com/apply/demo_33",
+  "deadline": "2027-04-06",
+  "isDemo": true
+ },
+ {
+  "id": "demo_34",
+  "title": "Data Analyst Intern",
+  "role": "Data Analyst",
+  "company": "Marutham Tech (Demo)",
+  "location": "Hyderabad",
+  "type": "internship",
+  "stipendOrSalary": "₹14,000/month",
+  "requiredSkills": [
+   "SQL",
+   "Python",
+   "Excel"
+  ],
+  "description": "Sample Data Analyst opening for testing. Needs SQL, Python, Excel.",
+  "applyUrl": "https://example.com/apply/demo_34",
+  "deadline": "2027-04-08",
+  "isDemo": true
+ },
+ {
+  "id": "demo_35",
+  "title": "Web Developer (Fresher)",
+  "role": "Web Developer",
+  "company": "DataNest Demo (Demo)",
+  "location": "Tiruppur",
+  "type": "job",
+  "stipendOrSalary": "₹5-6 LPA",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript",
+   "Firebase"
+  ],
+  "description": "Sample Web Developer opening for testing. Needs HTML & CSS, JavaScript, Firebase.",
+  "applyUrl": "https://example.com/apply/demo_35",
+  "deadline": "2027-04-10",
+  "isDemo": true
+ },
+ {
+  "id": "demo_36",
+  "title": "Backend Developer Intern",
+  "role": "Backend Developer",
+  "company": "Sirpi Digital (Demo)",
+  "location": "Coimbatore",
+  "type": "internship",
+  "stipendOrSalary": "₹8,000/month",
+  "requiredSkills": [
+   "Java",
+   "SQL",
+   "Git"
+  ],
+  "description": "Sample Backend Developer opening for testing. Needs Java, SQL, Git.",
+  "applyUrl": "https://example.com/apply/demo_36",
+  "deadline": "2027-04-12",
+  "isDemo": true
+ },
+ {
+  "id": "demo_37",
+  "title": "UI/UX Designer (Fresher)",
+  "role": "UI/UX Designer",
+  "company": "Nilgiri Labs (Demo)",
+  "location": "Chennai",
+  "type": "job",
+  "stipendOrSalary": "₹3-4 LPA",
+  "requiredSkills": [
+   "Figma",
+   "HTML & CSS"
+  ],
+  "description": "Sample UI/UX Designer opening for testing. Needs Figma, HTML & CSS.",
+  "applyUrl": "https://example.com/apply/demo_37",
+  "deadline": "2027-04-14",
+  "isDemo": true
+ },
+ {
+  "id": "demo_38",
+  "title": "QA Tester Intern",
+  "role": "QA Tester",
+  "company": "Pixel Theni Studio (Demo)",
+  "location": "Bengaluru",
+  "type": "internship",
+  "stipendOrSalary": "₹12,000/month",
+  "requiredSkills": [
+   "JavaScript",
+   "SQL"
+  ],
+  "description": "Sample QA Tester opening for testing. Needs JavaScript, SQL.",
+  "applyUrl": "https://example.com/apply/demo_38",
+  "deadline": "2027-04-16",
+  "isDemo": true
+ },
+ {
+  "id": "demo_39",
+  "title": "Business Analyst (Fresher)",
+  "role": "Business Analyst",
+  "company": "CodeAruvi (Demo)",
+  "location": "Remote",
+  "type": "job",
+  "stipendOrSalary": "₹5-6 LPA",
+  "requiredSkills": [
+   "Excel",
+   "SQL"
+  ],
+  "description": "Sample Business Analyst opening for testing. Needs Excel, SQL.",
+  "applyUrl": "https://example.com/apply/demo_39",
+  "deadline": "2027-04-18",
+  "isDemo": true
+ },
+ {
+  "id": "demo_40",
+  "title": "Full Stack Developer Intern",
+  "role": "Full Stack Developer",
+  "company": "Kovai Softworks (Demo)",
+  "location": "Madurai",
+  "type": "internship",
+  "stipendOrSalary": "₹16,000/month",
+  "requiredSkills": [
+   "JavaScript",
+   "React",
+   "SQL",
+   "Git"
+  ],
+  "description": "Sample Full Stack Developer opening for testing. Needs JavaScript, React, SQL, Git.",
+  "applyUrl": "https://example.com/apply/demo_40",
+  "deadline": "2027-04-20",
+  "isDemo": true
+ },
+ {
+  "id": "demo_41",
+  "title": "Frontend Developer Intern",
+  "role": "Frontend Developer",
+  "company": "Pixel Theni Studio (Demo)",
+  "location": "Hyderabad",
+  "type": "internship",
+  "stipendOrSalary": "₹8,000/month",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript",
+   "React"
+  ],
+  "description": "Sample Frontend Developer opening for testing. Needs HTML & CSS, JavaScript, React.",
+  "applyUrl": "https://example.com/apply/demo_41",
+  "deadline": "2027-04-22",
+  "isDemo": true
+ },
+ {
+  "id": "demo_42",
+  "title": "Flutter Developer (Fresher)",
+  "role": "Flutter Developer",
+  "company": "CodeAruvi (Demo)",
+  "location": "Tiruppur",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "Flutter/Dart",
+   "Firebase"
+  ],
+  "description": "Sample Flutter Developer opening for testing. Needs Flutter/Dart, Firebase.",
+  "applyUrl": "https://example.com/apply/demo_42",
+  "deadline": "2027-04-24",
+  "isDemo": true
+ },
+ {
+  "id": "demo_43",
+  "title": "Python Developer Intern",
+  "role": "Python Developer",
+  "company": "Kovai Softworks (Demo)",
+  "location": "Coimbatore",
+  "type": "internship",
+  "stipendOrSalary": "₹12,000/month",
+  "requiredSkills": [
+   "Python",
+   "SQL"
+  ],
+  "description": "Sample Python Developer opening for testing. Needs Python, SQL.",
+  "applyUrl": "https://example.com/apply/demo_43",
+  "deadline": "2027-04-26",
+  "isDemo": true
+ },
+ {
+  "id": "demo_44",
+  "title": "Data Analyst (Fresher)",
+  "role": "Data Analyst",
+  "company": "BlueKite Systems (Demo)",
+  "location": "Chennai",
+  "type": "job",
+  "stipendOrSalary": "₹6-7 LPA",
+  "requiredSkills": [
+   "SQL",
+   "Python"
+  ],
+  "description": "Sample Data Analyst opening for testing. Needs SQL, Python.",
+  "applyUrl": "https://example.com/apply/demo_44",
+  "deadline": "2027-04-28",
+  "isDemo": true
+ },
+ {
+  "id": "demo_45",
+  "title": "Web Developer Intern",
+  "role": "Web Developer",
+  "company": "Thendral Apps (Demo)",
+  "location": "Bengaluru",
+  "type": "internship",
+  "stipendOrSalary": "₹16,000/month",
+  "requiredSkills": [
+   "HTML & CSS",
+   "JavaScript"
+  ],
+  "description": "Sample Web Developer opening for testing. Needs HTML & CSS, JavaScript.",
+  "applyUrl": "https://example.com/apply/demo_45",
+  "deadline": "2027-04-30",
+  "isDemo": true
+ },
+ {
+  "id": "demo_46",
+  "title": "Backend Developer (Fresher)",
+  "role": "Backend Developer",
+  "company": "Vaanam Solutions (Demo)",
+  "location": "Remote",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "Java",
+   "SQL"
+  ],
+  "description": "Sample Backend Developer opening for testing. Needs Java, SQL.",
+  "applyUrl": "https://example.com/apply/demo_46",
+  "deadline": "2027-05-02",
+  "isDemo": true
+ },
+ {
+  "id": "demo_47",
+  "title": "UI/UX Designer Intern",
+  "role": "UI/UX Designer",
+  "company": "Marutham Tech (Demo)",
+  "location": "Madurai",
+  "type": "internship",
+  "stipendOrSalary": "₹10,000/month",
+  "requiredSkills": [
+   "Figma",
+   "HTML & CSS"
+  ],
+  "description": "Sample UI/UX Designer opening for testing. Needs Figma, HTML & CSS.",
+  "applyUrl": "https://example.com/apply/demo_47",
+  "deadline": "2027-05-04",
+  "isDemo": true
+ },
+ {
+  "id": "demo_48",
+  "title": "QA Tester (Fresher)",
+  "role": "QA Tester",
+  "company": "DataNest Demo (Demo)",
+  "location": "Hyderabad",
+  "type": "job",
+  "stipendOrSalary": "₹6-7 LPA",
+  "requiredSkills": [
+   "JavaScript",
+   "SQL"
+  ],
+  "description": "Sample QA Tester opening for testing. Needs JavaScript, SQL.",
+  "applyUrl": "https://example.com/apply/demo_48",
+  "deadline": "2027-05-06",
+  "isDemo": true
+ },
+ {
+  "id": "demo_49",
+  "title": "Business Analyst Intern",
+  "role": "Business Analyst",
+  "company": "Sirpi Digital (Demo)",
+  "location": "Tiruppur",
+  "type": "internship",
+  "stipendOrSalary": "₹14,000/month",
+  "requiredSkills": [
+   "Excel",
+   "SQL"
+  ],
+  "description": "Sample Business Analyst opening for testing. Needs Excel, SQL.",
+  "applyUrl": "https://example.com/apply/demo_49",
+  "deadline": "2027-05-08",
+  "isDemo": true
+ },
+ {
+  "id": "demo_50",
+  "title": "Full Stack Developer (Fresher)",
+  "role": "Full Stack Developer",
+  "company": "Nilgiri Labs (Demo)",
+  "location": "Coimbatore",
+  "type": "job",
+  "stipendOrSalary": "₹4-5 LPA",
+  "requiredSkills": [
+   "JavaScript",
+   "React",
+   "SQL"
+  ],
+  "description": "Sample Full Stack Developer opening for testing. Needs JavaScript, React, SQL.",
+  "applyUrl": "https://example.com/apply/demo_50",
+  "deadline": "2027-05-10",
+  "isDemo": true
+ }
+]

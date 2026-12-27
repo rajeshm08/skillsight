@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isHr() {
+      return signedIn()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid))
+              .data.role == 'hr';
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (isHr() && resource.data.hrVisible == true)
+          );
+
+      allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == 'student';
+
+      allow update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.role == resource.data.role;
+
+      allow delete: if false;
+    }
+
+    match /testResults/{resultId} {
+      allow read: if signedIn()
+          && (
+            resource.data.uid == request.auth.uid
+            || (
+              isHr()
+              && get(
+                  /databases/$(database)/documents/users/
+                      $(resource.data.uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create, update: if signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && (
+            resultId == request.auth.uid + '_javascript'
+            || resultId == request.auth.uid + '_html_css'
+            || resultId == request.auth.uid + '_python'
+            || resultId == request.auth.uid + '_Flutter_Dart'
+            || resultId == request.auth.uid + '_sql'
+          );
+
+      allow delete: if false;
+    }
+
+    match /shortlists/{shortlistId} {
+      allow read: if isHr()
+          && resource.data.hrId == request.auth.uid;
+
+      allow create: if isHr()
+          && request.resource.data.hrId == request.auth.uid
+          && request.resource.data.status in ['Shortlisted', 'Selected']
+          && shortlistId
+              == request.auth.uid + '_'
+                  + request.resource.data.studentId;
+
+      allow update: if isHr()
+          && resource.data.hrId == request.auth.uid
+          && request.resource.data.hrId == request.auth.uid
+          && request.resource.data.status in ['Shortlisted', 'Selected']
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+  }
+}

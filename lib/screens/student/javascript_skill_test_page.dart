@@ -1,0 +1,658 @@
+// ignore_for_file: deprecated_member_use
+
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+import '../../data/seed.dart';
+import '../../data/skills.dart';
+import '../../domain/test_logic.dart';
+import '../../services/ai_service.dart';
+import '../../services/code_runner.dart';
+import '../../widgets/app_widgets.dart';
+import '../../widgets/coding_step.dart';
+import '../../widgets/explain_back_step.dart';
+
+class JavascriptSkillTestPage extends StatefulWidget {
+  const JavascriptSkillTestPage({super.key});
+
+  @override
+  State<JavascriptSkillTestPage> createState() => _SkillTestPageState();
+}
+
+enum _TestStep { mcq, coding, explain, result }
+
+class _Attempt {
+  const _Attempt({
+    required this.code,
+    required this.seconds,
+    required this.passedCount,
+    required this.errorText,
+  });
+
+  final String code;
+  final int seconds;
+  final int passedCount;
+  final String errorText;
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'code': code,
+      'seconds': seconds,
+      'passedCount': passedCount,
+      'errorText': errorText,
+    };
+  }
+}
+
+class _SkillTestPageState extends State<JavascriptSkillTestPage> {
+  final _codeController =
+      TextEditingController(text: javascriptCodingStarter);
+  final _answerControllers =
+      List<TextEditingController>.generate(2, (_) => TextEditingController());
+
+  _TestStep _step = _TestStep.mcq;
+  final _mcqAnswers = List<int?>.filled(javascriptMcqs.length, null);
+  List<CodeCaseResult> _codeResults = <CodeCaseResult>[];
+  final List<_Attempt> _attempts = <_Attempt>[];
+  int _mcqIndex = 0;
+  bool _isReviewingMcqs = false;
+  List<String> _questions = <String>[];
+  bool _hasRun = false;
+  bool _isRunning = false;
+  bool _isGeneratingQuestions = false;
+  bool _isScoring = false;
+  bool _isSaving = false;
+  bool _canContinueWithoutAi = false;
+  bool _usingStaticQuestions = false;
+  int _pasteCount = 0;
+  String? _error;
+  String? _saveError;
+  int _mcqScore = 0;
+  int _codeScore = 0;
+  int? _explainScore;
+  String _explainStatus = 'not_scored';
+  int _total = 0;
+  String _level = '';
+  String _feedback = '';
+  late DateTime _startedAt;
+  int get mcqTotal => javascriptMcqs.length;
+  int get codeTotal => javascriptTestCases.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _startedAt = DateTime.now();
+  }
+
+  @override
+  void dispose() {
+    _codeController.dispose();
+    for (final controller in _answerControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _resetTest() {
+    _codeController.text = javascriptCodingStarter;
+    _mcqAnswers.fillRange(0, _mcqAnswers.length, null);
+    _mcqIndex = 0;
+    _isReviewingMcqs = false;
+    for (final controller in _answerControllers) {
+      controller.clear();
+    }
+    _attempts.clear();
+    _codeResults = <CodeCaseResult>[];
+    _questions = <String>[];
+    _hasRun = false;
+    _isRunning = false;
+    _isGeneratingQuestions = false;
+    _isScoring = false;
+    _isSaving = false;
+    _canContinueWithoutAi = false;
+    _usingStaticQuestions = false;
+    _pasteCount = 0;
+    _error = null;
+    _saveError = null;
+    _mcqScore = 0;
+    _codeScore = 0;
+    _explainScore = null;
+    _explainStatus = 'not_scored';
+    _total = 0;
+    _level = '';
+    _feedback = '';
+    _startedAt = DateTime.now();
+    _step = _TestStep.mcq;
+  }
+
+  Future<bool> _runCode() async {
+    setState(() {
+      _isRunning = true;
+      _error = null;
+    });
+    try {
+      final results = await const CodeRunner().run(
+        _codeController.text,
+        javascriptTestCases,
+      );
+      if (!mounted) {
+        return false;
+      }
+      final passedCount = results.where((result) => result.passed).length;
+      final errorText = results
+          .where((result) => result.error.isNotEmpty)
+          .map((result) => result.error)
+          .join('; ');
+      setState(() {
+        _codeResults = results;
+        _hasRun = true;
+        _attempts.add(
+          _Attempt(
+            code: _codeController.text,
+            seconds:
+                DateTime.now().difference(_startedAt).inSeconds,
+            passedCount: passedCount,
+            errorText: errorText,
+          ),
+        );
+      });
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('JavaScript code run error: $error');
+      debugPrintStack(stackTrace: stackTrace, label: 'JavaScript runner stack');
+      if (!mounted) {
+        return false;
+      }
+      setState(() {
+        _error = 'Unable to run code: $error';
+      });
+      return false;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRunning = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _generateQuestions() async {
+    setState(() {
+      _step = _TestStep.explain;
+      _isGeneratingQuestions = true;
+      _canContinueWithoutAi = false;
+      _usingStaticQuestions = false;
+      _error = null;
+    });
+    try {
+      final questions =
+          await AiService().generateQuestions(
+        javascriptCodingProblem,
+        _codeController.text,
+      );
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _questions = questions;
+        _canContinueWithoutAi = false;
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Explain-Back question error: $error');
+      debugPrintStack(stackTrace: stackTrace, label: 'Explain question stack');
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _error = 'Unable to generate explain-back questions: $error';
+        _canContinueWithoutAi = true;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isGeneratingQuestions = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _continueToExplain() async {
+    if (!await _runCode()) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    await _generateQuestions();
+  }
+
+  void _continueWithoutAi() {
+    setState(() {
+      _questions = javascriptStaticExplainQuestions;
+      _usingStaticQuestions = true;
+      _canContinueWithoutAi = false;
+      _error = null;
+      _saveError = null;
+    });
+  }
+
+  Future<void> _finish() async {
+    if (_answerControllers.any(
+      (controller) => controller.text.trim().isEmpty,
+    )) {
+      setState(() {
+        _error = 'Answer both explain-back questions.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isScoring = true;
+      _canContinueWithoutAi = false;
+      _error = null;
+      _saveError = null;
+    });
+    try {
+      if (_usingStaticQuestions) {
+        _explainScore = null;
+        _explainStatus = 'not_scored';
+        _feedback = '';
+      } else {
+        final result = await AiService().scoreAnswers(
+          code: _codeController.text,
+          questions: _questions,
+          answers: _answerControllers
+              .map((controller) => controller.text.trim())
+              .toList(),
+        );
+        if (!mounted) {
+          return;
+        }
+        _explainScore = result.score;
+        _explainStatus = 'scored';
+        _feedback = result.feedback;
+      }
+
+      final mcqCorrect = _mcqAnswers
+          .asMap()
+          .entries
+          .where(
+            (entry) =>
+                entry.value == javascriptMcqs[entry.key].correctIndex,
+          )
+          .length;
+      final codePassed =
+          _codeResults.where((result) => result.passed).length;
+      _mcqScore =
+          mcqTotal == 0 ? 0 : ((mcqCorrect / mcqTotal) * 100).round();
+      _codeScore =
+          codeTotal == 0 ? 0 : ((codePassed / codeTotal) * 100).round();
+      _total = _usingStaticQuestions
+          ? calculateSkillTestScoreWithoutExplanation(
+              mcqCorrect: mcqCorrect,
+              mcqTotal: mcqTotal,
+              codePassed: codePassed,
+              codeTotal: codeTotal,
+            )
+          : calculateSkillTestScore(
+              mcqCorrect: mcqCorrect,
+              mcqTotal: mcqTotal,
+              codePassed: codePassed,
+              codeTotal: codeTotal,
+              explainScore: _explainScore!,
+            );
+      _level = levelForScore(_total);
+      await _saveResult();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _step = _TestStep.result;
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Explain-Back score or save error: $error');
+      debugPrintStack(stackTrace: stackTrace, label: 'Explain score stack');
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        if (_saveError == null && !_usingStaticQuestions) {
+          _canContinueWithoutAi = true;
+          _error = 'Unable to score your explanation: $error';
+        }
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isScoring = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _saveResult() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'You must be signed in to save a test result.',
+      );
+    }
+
+    setState(() {
+      _isSaving = true;
+      _saveError = null;
+    });
+    try {
+      final firestore = FirebaseFirestore.instance;
+      final batch = firestore.batch();
+      final resultDoc = firestore
+          .collection('testResults')
+          .doc(skillResultDocumentId(uid, 'JavaScript'));
+      batch.set(resultDoc, <String, dynamic>{
+        'uid': uid,
+        'skill': 'JavaScript',
+        'mcqScore': _mcqScore,
+        'codeScore': _codeScore,
+        if (_explainScore != null) 'explainScore': _explainScore,
+        'explainStatus': _explainStatus,
+        'total': _total,
+        'level': _level,
+        'attempts': _attempts.map((attempt) => attempt.toMap()).toList(),
+        'pasteCount': _pasteCount,
+        'questions': _questions,
+        'answers': _answerControllers
+            .map((controller) => controller.text.trim())
+            .toList(),
+        'feedback': _feedback,
+        'method': 'practical',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (_total >= 40) {
+        batch.update(
+          firestore.collection('users').doc(uid),
+          <String, dynamic>{
+            'verifiedSkills.${skillKey('JavaScript')}': <String, dynamic>{
+              'score': _total,
+              'level': _level,
+              'method': 'practical',
+            },
+          },
+        );
+      }
+      await batch.commit();
+    } catch (error, stackTrace) {
+      debugPrint('JavaScript result save error: $error');
+      debugPrintStack(stackTrace: stackTrace, label: 'JavaScript save stack');
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _saveError = 'Unable to save test result: $error';
+      });
+      rethrow;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  void _goToCoding() {
+    if (_mcqAnswers.any((answer) => answer == null)) {
+      setState(() {
+        _error = 'Answer all 5 questions to continue.';
+      });
+      return;
+    }
+    setState(() {
+      _step = _TestStep.coding;
+      _error = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('JavaScript skill test')),
+      body: switch (_step) {
+        _TestStep.mcq => _buildMcq(),
+        _TestStep.coding => _buildCoding(),
+        _TestStep.explain => _buildExplain(),
+        _TestStep.result => _buildResult(),
+      },
+    );
+  }
+
+  Widget _buildMcq() {
+    if (_isReviewingMcqs) {
+      return _buildMcqReview();
+    }
+    final question = javascriptMcqs[_mcqIndex];
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        PageHeader(
+          title: 'JavaScript · Question ${_mcqIndex + 1}',
+          subtitle: 'Answer all five questions, then review before coding.',
+        ),
+        LinearProgressIndicator(
+          value: (_mcqIndex + 1) / javascriptMcqs.length,
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(question.question,
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              ...question.options.asMap().entries.map(
+                    (option) => RadioListTile<int>(
+                      value: option.key,
+                      groupValue: _mcqAnswers[_mcqIndex],
+                      title: Text(option.value),
+                      onChanged: (value) {
+                        setState(() {
+                          _mcqAnswers[_mcqIndex] = value;
+                          _error = null;
+                        });
+                      },
+                    ),
+                  ),
+            ],
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed:
+                    _mcqIndex == 0 ? null : () => setState(() => _mcqIndex--),
+                child: const Text('Previous'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (_mcqAnswers[_mcqIndex] == null) {
+                    setState(() => _error = 'Choose an answer to continue.');
+                    return;
+                  }
+                  setState(() {
+                    _error = null;
+                    if (_mcqIndex == javascriptMcqs.length - 1) {
+                      _isReviewingMcqs = true;
+                    } else {
+                      _mcqIndex++;
+                    }
+                  });
+                },
+                child: Text(
+                  _mcqIndex == javascriptMcqs.length - 1
+                      ? 'Review answers'
+                      : 'Next',
+                ),
+              ),
+            ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMcqReview() {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+          const PageHeader(
+            title: 'Review MCQs',
+            subtitle: 'Change any answer before moving on to the coding problem.',
+          ),
+          ...javascriptMcqs.asMap().entries.map(
+                (entry) => Card(
+                  child: ListTile(
+                    title: Text('${entry.key + 1}. ${entry.value.question}'),
+                    subtitle: Text(
+                      _mcqAnswers[entry.key] == null
+                          ? 'Not answered'
+                          : entry.value.options[_mcqAnswers[entry.key]!],
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => setState(() {
+                        _mcqIndex = entry.key;
+                        _isReviewingMcqs = false;
+                      }),
+                      child: const Text('Change'),
+                    ),
+                  ),
+                ),
+              ),
+          if (_error != null)
+            Text(
+              _error!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => setState(() => _isReviewingMcqs = false),
+                child: const Text('Back to questions'),
+              ),
+              FilledButton(
+                onPressed: _goToCoding,
+                child: const Text('Continue to coding'),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _buildCoding() {
+    return CodingStep(
+      controller: _codeController,
+      problem: javascriptCodingProblem,
+      results: _codeResults,
+      hasRun: _hasRun,
+      isRunning: _isRunning,
+      pasteCount: _pasteCount,
+      error: _error,
+      onRun: _runCode,
+      onContinue: _continueToExplain,
+      onPaste: () {
+        setState(() {
+          _pasteCount++;
+        });
+      },
+    );
+  }
+
+  Widget _buildExplain() {
+    return ExplainBackStep(
+      questions: _questions,
+      answerControllers: _answerControllers,
+      isLoading: _isGeneratingQuestions,
+      isSubmitting: _isScoring || _isSaving,
+      error: _saveError ?? _error,
+      onRetry: _generateQuestions,
+      canContinueWithoutAi: _canContinueWithoutAi,
+      usingStaticQuestions: _usingStaticQuestions,
+      onContinueWithoutAi: _continueWithoutAi,
+      onFinish: _finish,
+      onAnswerChanged: () => setState(() {}),
+    );
+  }
+
+  Widget _buildResult() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.verified_outlined, size: 64),
+                  const SizedBox(height: 16),
+                  Text(
+                    'JavaScript result',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '$_total / 100',
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
+                  Text(_level),
+                  const SizedBox(height: 16),
+                  Text('MCQ: $_mcqScore'),
+                  Text('Coding: $_codeScore'),
+                  Text(
+                    _explainScore == null
+                        ? 'Explanation not scored'
+                        : 'Explanation: $_explainScore',
+                  ),
+                  const SizedBox(height: 16),
+                  Text(_feedback, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  Text(
+                    _total >= 40
+                        ? 'Your JavaScript skill was verified.'
+                        : 'Keep practising and try again.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () {
+                      setState(_resetTest);
+                    },
+                    child: const Text('Retake'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
