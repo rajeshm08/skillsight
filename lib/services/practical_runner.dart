@@ -5,7 +5,9 @@ import 'dart:js_interop';
 import 'package:web/web.dart' as web;
 
 import '../data/practical_tasks.dart';
+import '../data/seed.dart';
 import '../domain/html_css_sandbox.dart';
+import 'code_runner.dart';
 
 class PracticalCheckResult {
   const PracticalCheckResult({
@@ -44,7 +46,38 @@ class PracticalRunner {
       PracticalTaskKind.htmlCss => _runHtmlCss(task, code, css),
       PracticalTaskKind.sql => _runSql(task, code),
       PracticalTaskKind.python => _runPython(task, code),
+      PracticalTaskKind.javascript => _runJavaScript(task, code),
     };
+  }
+
+  Future<PracticalRunResult> _runJavaScript(
+    PracticalSkillTask task,
+    String code,
+  ) async {
+    final results = await const CodeRunner().run(
+      code,
+      task.javascriptCases
+          .map(
+            (testCase) => CodingTestCase(
+              input: testCase.input,
+              expected: testCase.expected,
+            ),
+          )
+          .toList(),
+    );
+    return PracticalRunResult(
+      checks: results.indexed
+          .map(
+            (entry) => PracticalCheckResult(
+              label: 'Case ${entry.$1 + 1}',
+              passed: entry.$2.passed,
+              expected: entry.$2.expected,
+              actual: entry.$2.actual,
+              error: entry.$2.error,
+            ),
+          )
+          .toList(),
+    );
   }
 
   Future<PracticalRunResult> _runHtmlCss(
@@ -363,15 +396,18 @@ json.dumps({"checks": checks}, allow_nan=False)
     }
     final expectedCount = task.kind == PracticalTaskKind.sql
         ? 1
-        : task.pythonCases.length;
+        : task.kind == PracticalTaskKind.python
+        ? task.pythonCases.length
+        : task.javascriptCases.length;
     return PracticalRunResult(
       error: error,
       checks: List<PracticalCheckResult>.generate(
         expectedCount,
         (index) => PracticalCheckResult(
-          label: task.kind == PracticalTaskKind.sql
-              ? 'Query result'
-              : 'Case ${index + 1}',
+          label: switch (task.kind) {
+            PracticalTaskKind.sql => 'Query result',
+            _ => 'Case ${index + 1}',
+          },
           passed: false,
           expected: null,
           actual: null,

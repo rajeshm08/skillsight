@@ -1,5 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -86,6 +88,7 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
       PracticalTaskKind.htmlCss => task.htmlChecks.length,
       PracticalTaskKind.sql => 1,
       PracticalTaskKind.python => task.pythonCases.length,
+      PracticalTaskKind.javascript => task.javascriptCases.length,
     };
   }
 
@@ -104,6 +107,12 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
   }
 
   Future<void> _runTask() async {
+    if (_changeNoteController.text.trim().isEmpty) {
+      setState(() {
+        _error = 'Add a replay note before running the checks.';
+      });
+      return;
+    }
     setState(() {
       _isRunning = true;
       _error = null;
@@ -168,8 +177,12 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
       return result.error;
     }
     return result.checks
-        .where((check) => !check.passed && check.error.isNotEmpty)
-        .map((check) => check.error)
+        .where((check) => !check.passed)
+        .map(
+          (check) => check.error.isNotEmpty
+              ? '${check.label}: ${check.error}'
+              : '${check.label}: expected ${jsonEncode(check.expected)}, got ${jsonEncode(check.actual)}',
+        )
         .join('; ');
   }
 
@@ -344,8 +357,15 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
                 enabled: !_isRunning && !_isSaving,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'What changed? (optional replay note)',
+                  labelText: 'What did you check or change? (replay note)',
                 ),
+                onChanged: (_) {
+                  if (_error != null) {
+                    setState(() {
+                      _error = null;
+                    });
+                  }
+                },
               ),
               const SizedBox(height: 12),
               Wrap(

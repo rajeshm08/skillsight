@@ -234,6 +234,12 @@ function solve(input) {
     );
     await tester.pageBack();
     await _pumpUntil(tester, find.text('Skill Tests'));
+    await _completeOptionalJavascriptBugFix(tester);
+    await _expectSavedResult(
+      'JavaScript',
+      finalJavascriptOutcome.total,
+      verified: true,
+    );
 
     await _selectStudentDestination(tester, 'My Skills');
     for (final test in mcqSkillTests) {
@@ -567,6 +573,26 @@ Future<void> _completePracticalTasks(
 }) async {
   for (var taskIndex = 0; taskIndex < 2; taskIndex++) {
     await _pumpUntil(tester, find.textContaining('Task ${taskIndex + 1} of 2'));
+    final noteField = find.byKey(ValueKey('practical-change-note-$taskIndex'));
+    final htmlField = find.byKey(ValueKey('practical-html-$taskIndex'));
+    final cssField = find.byKey(ValueKey('practical-css-$taskIndex'));
+    final codeField = find.byKey(ValueKey('practical-code-$taskIndex'));
+    final checkCount = skill == 'SQL' ? 1 : 3;
+
+    if (solve) {
+      await _enterText(
+        tester,
+        noteField,
+        'The starter output fails the task checks, so I traced the relevant condition and layout.',
+      );
+      final starterSummary = await _runPracticalChecks(tester);
+      expect(
+        starterSummary,
+        isNot('Checks: $checkCount/$checkCount passed'),
+        reason: '$skill task ${taskIndex + 1} starter should contain a bug.',
+      );
+    }
+
     if (skill == 'HTML & CSS') {
       final html = solve
           ? taskIndex == 0
@@ -591,16 +617,13 @@ Future<void> _completePracticalTasks(
                 ? '.profile-card { display: flex; gap: 12px; }'
                 : '.filters { display: grid; gap: 8px; }'
           : '';
-      await _enterText(
-        tester,
-        find.byKey(ValueKey('practical-html-$taskIndex')),
-        html,
-      );
-      await _enterText(
-        tester,
-        find.byKey(ValueKey('practical-css-$taskIndex')),
-        css,
-      );
+      if (!solve) {
+        await _enterText(tester, htmlField, '');
+        await _enterText(tester, cssField, '');
+      } else {
+        await _enterText(tester, htmlField, html);
+        await _enterText(tester, cssField, css);
+      }
     } else if (skill == 'SQL') {
       final query = solve
           ? taskIndex == 0
@@ -613,11 +636,7 @@ GROUP BY c.id, c.name
 ORDER BY c.name;
 '''
           : 'SELECT * FROM missing_table;';
-      await _enterText(
-        tester,
-        find.byKey(ValueKey('practical-code-$taskIndex')),
-        query,
-      );
+      await _enterText(tester, codeField, query);
     } else if (skill == 'Python') {
       final code = solve
           ? taskIndex == 0
@@ -636,30 +655,21 @@ def count_by_status(records):
           : taskIndex == 0
           ? 'def normalize_names(names): return None'
           : 'def count_by_status(records): return None';
-      await _enterText(
-        tester,
-        find.byKey(ValueKey('practical-code-$taskIndex')),
-        code,
-      );
+      await _enterText(tester, codeField, code);
     } else {
       throw StateError('No practical task exists for $skill.');
     }
 
-    final runButton = find.byKey(const ValueKey('practical-run'));
-    await _ensureVisible(tester, runButton);
-    await tester.pumpAndSettle();
-    await _tap(tester, runButton);
-    await _pumpUntil(
+    await _enterText(
       tester,
-      find.textContaining('Checks: '),
-      timeout: const Duration(seconds: 120),
+      noteField,
+      solve
+          ? 'I fixed the broken task logic and confirmed each expected case passes.'
+          : 'I confirmed this incorrect submission fails every deterministic check.',
     );
-    final checkSummary = tester.widget<Text>(
-      find.textContaining('Checks: ').first,
-    );
-    final checkCount = skill == 'SQL' ? 1 : 3;
+    final finalSummary = await _runPracticalChecks(tester);
     expect(
-      checkSummary.data,
+      finalSummary,
       'Checks: ${solve ? checkCount : 0}/$checkCount passed',
       reason:
           '$skill task ${taskIndex + 1} did not report the expected checks.',
@@ -684,6 +694,73 @@ def count_by_status(records):
   await _pumpUntil(tester, find.text('$expectedScore / 100'));
   expect(find.text('$skill result'), findsOneWidget);
   await _checkNoFlutterException(tester);
+}
+
+Future<String> _runPracticalChecks(WidgetTester tester) async {
+  final runButton = find.byKey(const ValueKey('practical-run'));
+  await _ensureVisible(tester, runButton);
+  await tester.pumpAndSettle();
+  await _tap(tester, runButton);
+  await _pumpUntil(
+    tester,
+    find.textContaining('Checks: '),
+    timeout: const Duration(seconds: 120),
+  );
+  return tester.widget<Text>(find.textContaining('Checks: ').first).data!;
+}
+
+Future<void> _completeOptionalJavascriptBugFix(WidgetTester tester) async {
+  final taskButton = find.text('Try optional bug-fix');
+  await _ensureVisible(tester, taskButton);
+  await tester.pumpAndSettle();
+  await _tap(tester, taskButton);
+  await _pumpUntil(tester, find.text('Fix the active-job filter'));
+
+  await _enterText(
+    tester,
+    find.byKey(const ValueKey('javascript-bugfix-note')),
+    'The starter includes inactive jobs, so I checked whether the predicate compares or assigns the flag.',
+  );
+  await _tap(tester, find.byKey(const ValueKey('javascript-bugfix-run')));
+  await _pumpUntil(tester, find.text('Checks: 1/3 passed'));
+
+  await _enterText(
+    tester,
+    find.byKey(const ValueKey('javascript-bugfix-code')),
+    '''
+function solve(input) {
+  return input.jobs.filter((job) => job.active === true);
+}
+''',
+  );
+  await _enterText(
+    tester,
+    find.byKey(const ValueKey('javascript-bugfix-note')),
+    'I replaced the assignment with strict equality, then checked inactive-only and mixed inputs.',
+  );
+  await _tap(tester, find.byKey(const ValueKey('javascript-bugfix-run')));
+  await _pumpUntil(tester, find.text('Checks: 3/3 passed'));
+  await _tap(tester, find.byKey(const ValueKey('javascript-bugfix-finish')));
+  await _pumpUntil(tester, find.text('100 / 100'));
+  expect(
+    find.textContaining('does not change your JavaScript test result'),
+    findsOneWidget,
+  );
+
+  await _tap(tester, find.text('Watch replay'));
+  await _pumpUntil(tester, find.text('Struggle Replay'));
+  expect(find.text('Task: active job filter'), findsOneWidget);
+  await _tap(tester, find.byTooltip('Next'));
+  await _pumpUntil(
+    tester,
+    find.text(
+      'What I changed: I replaced the assignment with strict equality, then checked inactive-only and mixed inputs.',
+    ),
+  );
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  await tester.pageBack();
+  await _pumpUntil(tester, find.text('Skill Tests'));
 }
 
 Future<_JavascriptOutcome> _completeJavascriptTest(

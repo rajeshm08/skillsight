@@ -11,10 +11,22 @@ import 'package:skillsight/services/practical_runner.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('all seeded practical tasks pass in Chrome', (tester) async {
+  testWidgets('practical bug-fix tasks fail first and pass after fixes', (
+    tester,
+  ) async {
     for (final entry in practicalTaskSets.entries) {
       for (var index = 0; index < entry.value.length; index++) {
         final task = entry.value[index];
+        final broken = await const PracticalRunner().run(
+          task,
+          code: task.starterCode,
+          css: task.starterCss,
+        );
+        expect(
+          broken.passedCount,
+          lessThan(broken.checks.length),
+          reason: '${entry.key}/${task.id} starter code should have a bug.',
+        );
         final result = await const PracticalRunner().run(
           task,
           code: _solutionFor(task.kind, index),
@@ -28,6 +40,19 @@ void main() {
         );
       }
     }
+
+    final javascriptBroken = await const PracticalRunner().run(
+      javascriptBugFixTask,
+      code: javascriptBugFixTask.starterCode,
+      css: '',
+    );
+    expect(javascriptBroken.passedCount, lessThan(3));
+    final javascriptFixed = await const PracticalRunner().run(
+      javascriptBugFixTask,
+      code: _solutionFor(PracticalTaskKind.javascript, 0),
+      css: '',
+    );
+    expect(javascriptFixed.passedCount, javascriptFixed.checks.length);
   });
 
   testWidgets('Python task switching keeps each submitted solution', (
@@ -59,6 +84,10 @@ void main() {
       final field = find.byKey(ValueKey('practical-code-$index'));
       await tester.enterText(field, code);
       expect(tester.widget<TextField>(field).controller!.text, code);
+      await tester.enterText(
+        find.byKey(ValueKey('practical-change-note-$index')),
+        'I identified the failing case and corrected the task logic.',
+      );
       await tester.tap(find.byKey(const ValueKey('practical-run')));
       await _pumpUntilText(tester, 'Checks: 3/3 passed');
     }
@@ -119,6 +148,12 @@ def count_by_status(records):
         status = record["status"]
         counts[status] = counts.get(status, 0) + 1
     return counts
+''',
+    PracticalTaskKind.javascript =>
+      '''
+function solve(input) {
+  return input.jobs.filter((job) => job.active === true);
+}
 ''',
   };
 }

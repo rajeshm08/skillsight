@@ -9,6 +9,9 @@ sql.js 1.17.0 in a Web Worker, and Python tasks use Pyodide 0.29.3 in a Web
 Worker. For these three skills, the final score combines the MCQ and practical
 scores equally; existing MCQ-only results remain readable.
 
+The Skill Tests page also offers a separate optional JavaScript bug-fix task.
+It has its own replay and does not change the scored JavaScript test result.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

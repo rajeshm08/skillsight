@@ -1,10 +1,7 @@
-enum PracticalTaskKind { htmlCss, sql, python }
+enum PracticalTaskKind { htmlCss, sql, python, javascript }
 
 class PracticalTestCase {
-  const PracticalTestCase({
-    required this.input,
-    required this.expected,
-  });
+  const PracticalTestCase({required this.input, required this.expected});
 
   final Map<String, dynamic> input;
   final dynamic expected;
@@ -37,6 +34,7 @@ class PracticalSkillTask {
     this.setupSql = const [],
     this.entryPoint = '',
     this.pythonCases = const [],
+    this.javascriptCases = const [],
     this.expectedColumns = const [],
     this.expectedRows = const [],
     this.htmlChecks = const [],
@@ -51,6 +49,7 @@ class PracticalSkillTask {
   final List<String> setupSql;
   final String entryPoint;
   final List<PracticalTestCase> pythonCases;
+  final List<PracticalTestCase> javascriptCases;
   final List<String> expectedColumns;
   final List<List<dynamic>> expectedRows;
   final List<HtmlCssCheck> htmlChecks;
@@ -60,9 +59,8 @@ const practicalTaskSets = <String, List<PracticalSkillTask>>{
   'HTML & CSS': [
     PracticalSkillTask(
       id: 'profile-card',
-      title: 'Build a semantic profile card',
-      instructions:
-          'Use semantic markup for the heading and style the card with Flexbox.',
+      title: 'Fix the profile card layout',
+      instructions: 'The card heading is not semantic, and the card items are not arranged with Flexbox. Fix both issues.',
       kind: PracticalTaskKind.htmlCss,
       starterCode: '''
 <main>
@@ -75,6 +73,7 @@ const practicalTaskSets = <String, List<PracticalSkillTask>>{
       starterCss: '''
 .profile-card {
   padding: 16px;
+  display: block;
 }
 ''',
       htmlChecks: [
@@ -99,13 +98,12 @@ const practicalTaskSets = <String, List<PracticalSkillTask>>{
     ),
     PracticalSkillTask(
       id: 'role-filter',
-      title: 'Style a role filter',
-      instructions:
-          'Keep the role label connected to its control and arrange the filter with CSS Grid.',
+      title: 'Fix the role filter',
+      instructions: 'The role label points to the wrong control id, and the filter is missing its grid layout. Fix both issues.',
       kind: PracticalTaskKind.htmlCss,
       starterCode: '''
 <section class="filters">
-  <label for="role">Role</label>
+  <label for="role-filter">Role</label>
   <select id="role">
     <option>Developer</option>
   </select>
@@ -144,7 +142,7 @@ const practicalTaskSets = <String, List<PracticalSkillTask>>{
       instructions:
           'Return the names of active employees in alphabetical order.',
       kind: PracticalTaskKind.sql,
-      starterCode: '-- Write a SELECT query for the active employees.',
+      starterCode: 'SELECT name FROM employees WHERE active = 0 ORDER BY name;',
       setupSql: [
         'CREATE TABLE employees (id INTEGER, name TEXT, department TEXT, active INTEGER);',
         "INSERT INTO employees VALUES (1, 'Ana', 'Engineering', 1);",
@@ -161,11 +159,16 @@ const practicalTaskSets = <String, List<PracticalSkillTask>>{
     ),
     PracticalSkillTask(
       id: 'customer-totals',
-      title: 'Calculate customer totals',
-      instructions:
-          'Join customers to their orders and return each customer total in name order.',
+      title: 'Fix customer order totals',
+      instructions: 'The query joins orders to the wrong customer key. Fix the join and return each customer total in name order.',
       kind: PracticalTaskKind.sql,
-      starterCode: '-- Join customers and orders, then group by customer.',
+      starterCode: '''
+SELECT c.name, SUM(o.amount) AS total_spent
+FROM customers c
+JOIN orders o ON o.id = c.id
+GROUP BY c.id, c.name
+ORDER BY c.name;
+''',
       setupSql: [
         'CREATE TABLE customers (id INTEGER, name TEXT);',
         'CREATE TABLE orders (id INTEGER, customer_id INTEGER, amount INTEGER);',
@@ -187,13 +190,11 @@ const practicalTaskSets = <String, List<PracticalSkillTask>>{
     PracticalSkillTask(
       id: 'normalize-names',
       title: 'Normalize a list of names',
-      instructions:
-          'Write normalize_names(names) to trim whitespace and title-case each name.',
+      instructions: 'This function title-cases names but leaves surrounding whitespace. Fix the normalization bug.',
       kind: PracticalTaskKind.python,
       starterCode: '''
 def normalize_names(names):
-    # Return a new list of cleaned names.
-    return []
+    return [name.title() for name in names]
 ''',
       entryPoint: 'normalize_names',
       pythonCases: [
@@ -205,7 +206,9 @@ def normalize_names(names):
         ),
         PracticalTestCase(input: {'names': []}, expected: []),
         PracticalTestCase(
-          input: {'names': ['lin']},
+          input: {
+            'names': ['lin'],
+          },
           expected: ['Lin'],
         ),
       ],
@@ -213,13 +216,15 @@ def normalize_names(names):
     PracticalSkillTask(
       id: 'status-counts',
       title: 'Count records by status',
-      instructions:
-          'Write count_by_status(records) and return a map containing each status count.',
+      instructions: 'The counter starts each new status at one too high. Fix the off-by-one error.',
       kind: PracticalTaskKind.python,
       starterCode: '''
 def count_by_status(records):
-    # Count the status value in every record.
-    return {}
+    counts = {}
+    for record in records:
+        status = record["status"]
+        counts[status] = counts.get(status, 1) + 1
+    return counts
 ''',
       entryPoint: 'count_by_status',
       pythonCases: [
@@ -246,3 +251,37 @@ def count_by_status(records):
     ),
   ],
 };
+
+const javascriptBugFixTask = PracticalSkillTask(
+  id: 'active-job-filter',
+  title: 'Fix the active-job filter',
+  instructions: 'The filter assigns true instead of checking the active flag, so inactive jobs are included. Fix the comparison.',
+  kind: PracticalTaskKind.javascript,
+  starterCode: '''
+function solve(input) {
+  return input.jobs.filter((job) => (job.active = true));
+}
+''',
+  javascriptCases: [
+    PracticalTestCase(
+      input: {
+        'jobs': [
+          {'id': 1, 'active': true},
+          {'id': 2, 'active': false},
+        ],
+      },
+      expected: [
+        {'id': 1, 'active': true},
+      ],
+    ),
+    PracticalTestCase(input: {'jobs': []}, expected: []),
+    PracticalTestCase(
+      input: {
+        'jobs': [
+          {'id': 3, 'active': false},
+        ],
+      },
+      expected: [],
+    ),
+  ],
+);
