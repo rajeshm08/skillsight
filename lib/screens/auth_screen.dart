@@ -183,8 +183,8 @@ class _AuthScreenState extends State<AuthScreen> {
         _error = role == 'student'
             ? 'This is a student account. Select Student and sign in again.'
             : role == 'hr'
-                ? 'This is an HR account. Select HR and sign in again.'
-                : 'This account has an invalid role.';
+            ? 'This is an HR account. Select HR and sign in again.'
+            : 'This account has an invalid role.';
       });
       _keepMismatchAfterSignOut = true;
       await (widget.signOut ?? _defaultSignOut)();
@@ -222,11 +222,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<String?> _defaultRegister(String email, String password) async {
-    final credential =
-        await FirebaseAuth.instance.createUserWithEmailAndPassword(
-      email: email,
-      password: password,
-    );
+    final credential = await FirebaseAuth.instance
+        .createUserWithEmailAndPassword(email: email, password: password);
     final user = credential.user;
     if (user == null) {
       throw FirebaseAuthException(
@@ -312,13 +309,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 final wide = constraints.maxWidth >= 800;
                 final form = _authForm(context);
                 return ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1100),
+                  constraints: const BoxConstraints(maxWidth: 1120),
                   child: wide
                       ? Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             const Expanded(child: _ProductPromise()),
-                            const SizedBox(width: 48),
+                            const SizedBox(width: 32),
                             Expanded(child: form),
                           ],
                         )
@@ -349,16 +346,14 @@ class _AuthScreenState extends State<AuthScreen> {
           children: [
             Text(
               _isLogin ? 'Welcome back' : 'Create your student account',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
             Text(
               _isLogin
                   ? 'Sign in to continue your career guide.'
                   : 'Registration creates a student account.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
+              style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: 24),
@@ -380,7 +375,7 @@ class _AuthScreenState extends State<AuthScreen> {
               required: true,
               email: true,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _textField(
               controller: _passwordController,
               label: 'Password',
@@ -391,10 +386,9 @@ class _AuthScreenState extends State<AuthScreen> {
               const SizedBox(height: 16),
               RoleErrorMessage(message: _error!),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             FilledButton(
-              onPressed:
-                  _isSubmitting || _isCheckingRole ? null : _submit,
+              onPressed: _isSubmitting || _isCheckingRole ? null : _submit,
               child: _isSubmitting || _isCheckingRole
                   ? const SizedBox(
                       width: 20,
@@ -439,13 +433,13 @@ class _AuthScreenState extends State<AuthScreen> {
       keyboardType: number
           ? const TextInputType.numberWithOptions(decimal: true)
           : email
-              ? TextInputType.emailAddress
-              : TextInputType.text,
+          ? TextInputType.emailAddress
+          : TextInputType.text,
       autofillHints: email
           ? const [AutofillHints.email]
           : password
-              ? const [AutofillHints.password]
-              : null,
+          ? const [AutofillHints.password]
+          : null,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
@@ -484,10 +478,7 @@ class _ProductPromise extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'SkillSight AI',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        Text('SkillSight AI', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
         Text(
           'Build skills. Prove what you know. Find your next opportunity.',
@@ -497,9 +488,7 @@ class _ProductPromise extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             'A personal career guide with skill evidence, focused learning paths, and job matches based on your profile.',
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
+            style: Theme.of(context).textTheme.bodyLarge
                 ?.copyWith(color: AppColors.muted),
           ),
         ],

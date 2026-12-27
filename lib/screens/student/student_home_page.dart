@@ -93,18 +93,52 @@ class _StudentHomePageState extends State<StudentHomePage> {
               title: 'Welcome, ${user.name.isEmpty ? 'Student' : user.name}',
               subtitle: 'A clear view of your skills and next career steps.',
             ),
-            SectionCard(
-              title: 'Profile completion',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LinearProgressIndicator(
-                    value: profileCompletionPercent(user) / 100,
-                  ),
-                  const SizedBox(height: 8),
-                  Text('${profileCompletionPercent(user)}% complete'),
-                ],
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final tileWidth = constraints.maxWidth >= 760
+                    ? (constraints.maxWidth - 32) / 3
+                    : constraints.maxWidth >= 330
+                    ? (constraints.maxWidth - 16) / 2
+                    : constraints.maxWidth;
+                return Wrap(
+                  spacing: 16,
+                  runSpacing: 16,
+                  children: [
+                    SizedBox(
+                      width: tileWidth,
+                      child: SectionCard(
+                        title: 'Profile completion',
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            LinearProgressIndicator(
+                              value: profileCompletionPercent(user) / 100,
+                            ),
+                            const SizedBox(height: 8),
+                            Text('${profileCompletionPercent(user)}% complete'),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: tileWidth,
+                      child: _SummaryTile(
+                        label: 'Verified skills',
+                        value: '${verified.length}',
+                        icon: Icons.verified_outlined,
+                      ),
+                    ),
+                    SizedBox(
+                      width: tileWidth,
+                      child: _SummaryTile(
+                        label: 'Open jobs',
+                        value: '${jobs.length}',
+                        icon: Icons.work_outline,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 24),
             StrengthDiscoveryCard(onStartTest: widget.onStartStarterTest),
@@ -187,49 +221,6 @@ class _StudentHomePageState extends State<StudentHomePage> {
               ],
             ),
             const SizedBox(height: 24),
-            PageHeader(
-              title: 'Top matching jobs',
-              trailing: TextButton(
-                onPressed: widget.onOpenJobs,
-                child: const Text('View all jobs'),
-              ),
-            ),
-            if (topJobs.isEmpty)
-              const EmptyState(
-                message: 'No open demo jobs are available.',
-                icon: Icons.work_outline,
-              )
-            else
-              ...topJobs.map(
-                (item) => SectionCard(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.job.title,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            Text('${item.job.company} · ${item.job.location}'),
-                            Text(
-                              item.match == null
-                                  ? 'Skills not listed'
-                                  : '${item.match}% skill match',
-                              style: const TextStyle(color: AppColors.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      MatchRing(percent: item.match, size: 60),
-                    ],
-                  ),
-                ),
-              ),
-            const SizedBox(height: 24),
             SectionCard(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -253,9 +244,86 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 ],
               ),
             ),
+            const SizedBox(height: 24),
+            PageHeader(
+              title: 'Top matching jobs',
+              trailing: TextButton(
+                onPressed: widget.onOpenJobs,
+                child: const Text('View all jobs'),
+              ),
+            ),
+            if (topJobs.isEmpty)
+              const EmptyState(
+                message: 'No open demo jobs are available.',
+                icon: Icons.work_outline,
+              )
+            else
+              ...topJobs.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: SectionCard(
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.job.title,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${item.job.company} · ${item.job.location}',
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                item.match == null
+                                    ? 'Skills not listed'
+                                    : '${item.match}% skill match',
+                                style: const TextStyle(color: AppColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        MatchRing(percent: item.match, size: 60),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
       },
+    );
+  }
+}
+
+class _SummaryTile extends StatelessWidget {
+  const _SummaryTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.primary),
+          const SizedBox(height: 12),
+          Text(value, style: Theme.of(context).textTheme.headlineSmall),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
     );
   }
 }

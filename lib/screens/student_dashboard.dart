@@ -123,7 +123,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
       case 1:
         return JobsPage(onTakeTest: () => _selectDestination(2));
       case 2:
-        return const SkillTestPage();
+        return SkillTestPage(user: user);
       case 3:
         return MySkillsPage(
           user: user,

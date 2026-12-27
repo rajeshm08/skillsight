@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/seed.dart';
+import '../../models/app_user.dart';
 import '../../widgets/app_widgets.dart';
 import 'javascript_bug_fix_task_page.dart';
 import 'javascript_skill_test_page.dart';
@@ -10,7 +11,9 @@ import 'mcq_skill_test_page.dart';
 import 'proctored_skill_test_page.dart';
 
 class SkillTestPage extends StatelessWidget {
-  const SkillTestPage({super.key});
+  const SkillTestPage({super.key, required this.user});
+
+  final AppUser user;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +29,8 @@ class SkillTestPage extends StatelessWidget {
           title: 'JavaScript',
           method: 'Practical',
           description: 'MCQs, coding tests, and explain-back.',
+          status: _testStatus(user, 'JavaScript'),
+          level: user.verifiedSkills['JavaScript']?.level ?? '—',
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -56,6 +61,8 @@ class SkillTestPage extends StatelessWidget {
             title: test.skill,
             method: 'MCQ',
             description: '10 questions · retake anytime',
+            status: _testStatus(user, test.skill),
+            level: user.verifiedSkills[test.skill]?.level ?? '—',
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -72,6 +79,16 @@ class SkillTestPage extends StatelessWidget {
       ],
     );
   }
+
+  String _testStatus(AppUser user, String skill) {
+    if (user.verifiedSkills.containsKey(skill)) {
+      return 'Verified';
+    }
+    if (user.skills.containsKey(skill)) {
+      return 'Claimed';
+    }
+    return 'Not tested';
+  }
 }
 
 class _TestCard extends StatelessWidget {
@@ -81,6 +98,8 @@ class _TestCard extends StatelessWidget {
     required this.description,
     required this.onPressed,
     this.buttonLabel = 'Take test',
+    this.status,
+    this.level,
   });
 
   final String title;
@@ -88,32 +107,45 @@ class _TestCard extends StatelessWidget {
   final String description;
   final VoidCallback onPressed;
   final String buttonLabel;
+  final String? status;
+  final String? level;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  Text(description),
-                  const SizedBox(height: 8),
-                  Chip(label: Text(method)),
-                ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 620),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    Text(description),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Chip(label: Text(method)),
+                        if (status != null) Chip(label: Text(status!)),
+                        if (level != null) Chip(label: Text('Level: $level')),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
-          ],
+              FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
+            ],
+          ),
         ),
       ),
     );
