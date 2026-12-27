@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 class ProctoringWarningCounter {
@@ -81,6 +83,7 @@ class ProctoringSession extends ChangeNotifier {
   ProctoringSession({this.onFinish, this.onRetake});
 
   final ProctoringWarningCounter _warningCounter = ProctoringWarningCounter();
+  Completer<void>? _modelRecovery;
   final Future<void> Function()? onFinish;
   final VoidCallback? onRetake;
   ProctoringMode mode = ProctoringMode.notRecorded;
@@ -111,14 +114,32 @@ class ProctoringSession extends ChangeNotifier {
     return warning;
   }
 
-  void setMode(ProctoringMode value) {
+  void resumeWithMode(ProctoringMode value) {
     mode = value;
+    final recovery = _modelRecovery;
+    _modelRecovery = null;
+    if (recovery != null && !recovery.isCompleted) {
+      recovery.complete();
+    }
     notifyListeners();
+  }
+
+  void pauseForModelFailure() {
+    if (!isFinished && !isEnded) {
+      _modelRecovery ??= Completer<void>();
+    }
   }
 
   Future<void> finish() async {
     if (isFinished || isEnded) {
       return;
+    }
+    final recovery = _modelRecovery;
+    if (recovery != null) {
+      await recovery.future;
+      if (isFinished || isEnded) {
+        return;
+      }
     }
     isFinished = true;
     notifyListeners();
@@ -130,6 +151,11 @@ class ProctoringSession extends ChangeNotifier {
       return;
     }
     isEnded = true;
+    final recovery = _modelRecovery;
+    _modelRecovery = null;
+    if (recovery != null && !recovery.isCompleted) {
+      recovery.complete();
+    }
     notifyListeners();
     await onFinish?.call();
   }
@@ -140,6 +166,7 @@ class ProctoringSession extends ChangeNotifier {
 
   void prepareRetake() {
     _warningCounter.reset();
+    _modelRecovery = null;
     mode = ProctoringMode.notRecorded;
     isFinished = false;
     isEnded = false;

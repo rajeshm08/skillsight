@@ -161,7 +161,7 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
   }
 
   void _beginAssessment(ProctoringMode mode) {
-    _session.setMode(mode);
+    _session.resumeWithMode(mode);
     setState(() {
       _testStarted = true;
       _cameraActive = mode == ProctoringMode.cameraAndTab;
@@ -176,6 +176,7 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
       return;
     }
     if (kind == 'model_error') {
+      _session.pauseForModelFailure();
       setState(() {
         _modelFailure = true;
         _modelError = 'Camera detection stopped: $message';

@@ -115,4 +115,31 @@ void main() {
     expect(session.warningCount, 0);
     expect(session.mode, ProctoringMode.notRecorded);
   });
+
+  test('model failure pauses finish until recovery or abort', () async {
+    var stopCount = 0;
+    final pausedSession = ProctoringSession(
+      onFinish: () async {
+        stopCount++;
+      },
+    );
+    pausedSession.pauseForModelFailure();
+    final finishFuture = pausedSession.finish();
+    await Future<void>.delayed(Duration.zero);
+    expect(pausedSession.isFinished, isFalse);
+
+    await pausedSession.end();
+    await finishFuture;
+    expect(pausedSession.isEnded, isTrue);
+    expect(pausedSession.isFinished, isFalse);
+    expect(stopCount, 1);
+
+    final recoveredSession = ProctoringSession();
+    recoveredSession.pauseForModelFailure();
+    final recoveredFinish = recoveredSession.finish();
+    recoveredSession.resumeWithMode(ProctoringMode.tabOnly);
+    await recoveredFinish;
+    expect(recoveredSession.isFinished, isTrue);
+    expect(recoveredSession.mode, ProctoringMode.tabOnly);
+  });
 }
