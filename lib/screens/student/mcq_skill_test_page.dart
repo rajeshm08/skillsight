@@ -10,10 +10,7 @@ import '../../domain/test_logic.dart';
 import '../../widgets/app_widgets.dart';
 
 class McqSkillTestPage extends StatefulWidget {
-  const McqSkillTestPage({
-    super.key,
-    required this.test,
-  });
+  const McqSkillTestPage({super.key, required this.test});
 
   final McqSkillTest test;
 
@@ -54,11 +51,12 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
       });
       return;
     }
-    final correct = _answers.asMap().entries
+    final correct = _answers
+        .asMap()
+        .entries
         .where(
           (entry) =>
-              entry.value ==
-              widget.test.questions[entry.key].correctIndex,
+              entry.value == widget.test.questions[entry.key].correctIndex,
         )
         .length;
     final score = ((correct / widget.test.questions.length) * 100).round();
@@ -101,19 +99,15 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
         'journeySummary': '',
         'createdAt': FieldValue.serverTimestamp(),
       });
-      if (score >= 40) {
-        batch.update(
-          firestore.collection('users').doc(uid),
-          <String, dynamic>{
-            'verifiedSkills.${skillKey(widget.test.skill)}':
-                <String, dynamic>{
-              'score': score,
-              'level': _level,
-              'method': 'mcq',
-            },
-          },
-        );
-      }
+      batch.update(firestore.collection('users').doc(uid), <String, dynamic>{
+        'verifiedSkills.${skillKey(widget.test.skill)}': score >= 40
+            ? <String, dynamic>{
+                'score': score,
+                'level': _level,
+                'method': 'mcq',
+              }
+            : FieldValue.delete(),
+      });
       await batch.commit();
       if (!mounted) {
         return;
@@ -157,7 +151,8 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
       children: [
         PageHeader(
           title: '${widget.test.skill} test',
-          subtitle: 'Question ${_questionIndex + 1} of ${widget.test.questions.length}',
+          subtitle:
+              'Question ${_questionIndex + 1} of ${widget.test.questions.length}',
         ),
         LinearProgressIndicator(
           value: (_questionIndex + 1) / widget.test.questions.length,
@@ -173,18 +168,18 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
               ),
               const SizedBox(height: 12),
               ...question.options.asMap().entries.map(
-                    (option) => RadioListTile<int>(
-                      value: option.key,
-                      groupValue: _answers[_questionIndex],
-                      title: Text(option.value),
-                      onChanged: (value) {
-                        setState(() {
-                          _answers[_questionIndex] = value;
-                          _error = null;
-                        });
-                      },
-                    ),
-                  ),
+                (option) => RadioListTile<int>(
+                  value: option.key,
+                  groupValue: _answers[_questionIndex],
+                  title: Text(option.value),
+                  onChanged: (value) {
+                    setState(() {
+                      _answers[_questionIndex] = value;
+                      _error = null;
+                    });
+                  },
+                ),
+              ),
             ],
           ),
         ),
@@ -194,38 +189,38 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: _questionIndex == 0
-                    ? null
-                    : () => setState(() => _questionIndex--),
-                child: const Text('Previous'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (_answers[_questionIndex] == null) {
-                    setState(() => _error = 'Choose an answer to continue.');
-                    return;
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: _questionIndex == 0
+                  ? null
+                  : () => setState(() => _questionIndex--),
+              child: const Text('Previous'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (_answers[_questionIndex] == null) {
+                  setState(() => _error = 'Choose an answer to continue.');
+                  return;
+                }
+                setState(() {
+                  _error = null;
+                  if (_questionIndex == widget.test.questions.length - 1) {
+                    _isReviewing = true;
+                  } else {
+                    _questionIndex++;
                   }
-                  setState(() {
-                    _error = null;
-                    if (_questionIndex == widget.test.questions.length - 1) {
-                      _isReviewing = true;
-                    } else {
-                      _questionIndex++;
-                    }
-                  });
-                },
-                child: Text(
-                  _questionIndex == widget.test.questions.length - 1
-                      ? 'Review answers'
-                      : 'Next',
-                ),
+                });
+              },
+              child: Text(
+                _questionIndex == widget.test.questions.length - 1
+                    ? 'Review answers'
+                    : 'Next',
               ),
-            ],
+            ),
+          ],
         ),
       ],
     );
@@ -235,54 +230,54 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-          const PageHeader(
-            title: 'Review your answers',
-            subtitle: 'Change any answer before submitting the test.',
-          ),
-          ...widget.test.questions.asMap().entries.map(
-                (entry) => Card(
-                  child: ListTile(
-                    title: Text('${entry.key + 1}. ${entry.value.question}'),
-                    subtitle: Text(
-                      _answers[entry.key] == null
-                          ? 'Not answered'
-                          : entry.value.options[_answers[entry.key]!],
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => setState(() {
-                        _questionIndex = entry.key;
-                        _isReviewing = false;
-                      }),
-                      child: const Text('Change'),
-                    ),
-                  ),
-                ),
+        const PageHeader(
+          title: 'Review your answers',
+          subtitle: 'Change any answer before submitting the test.',
+        ),
+        ...widget.test.questions.asMap().entries.map(
+          (entry) => Card(
+            child: ListTile(
+              title: Text('${entry.key + 1}. ${entry.value.question}'),
+              subtitle: Text(
+                _answers[entry.key] == null
+                    ? 'Not answered'
+                    : entry.value.options[_answers[entry.key]!],
               ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              trailing: TextButton(
+                onPressed: () => setState(() {
+                  _questionIndex = entry.key;
+                  _isReviewing = false;
+                }),
+                child: const Text('Change'),
+              ),
             ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: () => setState(() => _isReviewing = false),
-                child: const Text('Back to questions'),
-              ),
-              FilledButton(
-                onPressed: _isSaving ? null : _finish,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Finish test'),
-              ),
-            ],
           ),
+        ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: () => setState(() => _isReviewing = false),
+              child: const Text('Back to questions'),
+            ),
+            FilledButton(
+              onPressed: _isSaving ? null : _finish,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Finish test'),
+            ),
+          ],
+        ),
       ],
     );
   }

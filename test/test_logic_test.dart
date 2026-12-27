@@ -115,20 +115,36 @@ void main() {
       ),
       isTrue,
     );
-    expect(
-      jsonDeepEqual(
-        <dynamic>[1, 2],
-        <dynamic>[1, 3],
-      ),
-      isFalse,
-    );
+    expect(jsonDeepEqual(<dynamic>[1, 2], <dynamic>[1, 3]), isFalse);
   });
 
-  test('MCQ skill tests contain 10 questions', () {
-    expect(
-      mcqSkillTests.map((test) => test.questions.length),
-      [10, 10, 10, 10],
-    );
+  test('all skill tests have the expected valid MCQ structure', () {
+    final tests = <McqSkillTest>[
+      McqSkillTest(skill: 'JavaScript', questions: javascriptMcqs),
+      ...mcqSkillTests,
+    ];
+
+    expect(tests.map((test) => test.skill).toSet(), hasLength(tests.length));
+    for (final test in tests) {
+      expect(
+        test.questions,
+        hasLength(test.skill == 'JavaScript' ? 5 : 10),
+        reason: test.skill,
+      );
+      for (final question in test.questions) {
+        expect(question.options, hasLength(4), reason: question.question);
+        expect(
+          question.options.toSet(),
+          hasLength(4),
+          reason: '${test.skill}: ${question.question}',
+        );
+        expect(
+          question.correctIndex,
+          inInclusiveRange(0, question.options.length - 1),
+          reason: '${test.skill}: ${question.question}',
+        );
+      }
+    }
   });
 
   test('skillKey and display name cover every master skill', () {
@@ -153,10 +169,7 @@ void main() {
     expect(skillResultDocumentId(uid, 'Python'), '${uid}_python');
     expect(skillResultDocumentId(uid, 'Flutter/Dart'), '${uid}_Flutter_Dart');
     expect(skillResultDocumentId(uid, 'SQL'), '${uid}_sql');
-    expect(
-      skillResultDocumentId(uid, 'A/B~C*D[E]'),
-      '${uid}_a_b_c_d_e_',
-    );
+    expect(skillResultDocumentId(uid, 'A/B~C*D[E]'), '${uid}_a_b_c_d_e_');
     for (final skill in masterSkills) {
       expect(skillResultDocumentId(uid, skill), isNot(contains('/')));
     }
@@ -181,13 +194,7 @@ void main() {
         method: 'mcq',
       ),
     };
-    expect(
-      roleMatchPercent(
-        skills,
-        careerRoles.first,
-      ),
-      100,
-    );
+    expect(roleMatchPercent(skills, careerRoles.first), 100);
     final job = DemoJob(
       id: 'job',
       title: 'Developer',
@@ -205,14 +212,16 @@ void main() {
     expect(demoJobSkillMatchPercent(skills, job), 50);
   });
 
-  test('HR shortlist status transitions are limited to shortlist then select',
-      () {
-    expect(canHrStatusTransition('', 'Shortlisted'), isTrue);
-    expect(canHrStatusTransition('Shortlisted', 'Selected'), isTrue);
-    expect(canHrStatusTransition('Selected', 'Shortlisted'), isFalse);
-    expect(canHrStatusTransition('', 'Selected'), isFalse);
-    expect(canHrStatusTransition('Shortlisted', 'Shortlisted'), isFalse);
-  });
+  test(
+    'HR shortlist status transitions are limited to shortlist then select',
+    () {
+      expect(canHrStatusTransition('', 'Shortlisted'), isTrue);
+      expect(canHrStatusTransition('Shortlisted', 'Selected'), isTrue);
+      expect(canHrStatusTransition('Selected', 'Shortlisted'), isFalse);
+      expect(canHrStatusTransition('', 'Selected'), isFalse);
+      expect(canHrStatusTransition('Shortlisted', 'Shortlisted'), isFalse);
+    },
+  );
 
   test('job interest matching includes role, type, and location', () {
     final user = AppUser.fromMap(<String, dynamic>{

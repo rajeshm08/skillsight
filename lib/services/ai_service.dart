@@ -6,9 +6,13 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
-const kModelName = 'gemini-flash-latest';
+const kModelName = 'gemini-3.5-flash-lite';
 const kAiTimeout = Duration(seconds: 60);
 const bool _mockAiForTests = bool.fromEnvironment('SKILLSIGHT_MOCK_AI');
+const int _mockAiScoreForTests = int.fromEnvironment(
+  'SKILLSIGHT_MOCK_AI_SCORE',
+  defaultValue: 80,
+);
 
 Future<T> withAiTimeout<T>(Future<T> future, {Duration timeout = kAiTimeout}) {
   return future.timeout(
@@ -85,7 +89,7 @@ ${jsonEncode(code)}
   }) async {
     if (kDebugMode && _mockAiForTests) {
       return const ExplainResult(
-        score: 80,
+        score: _mockAiScoreForTests,
         feedback: 'Mock AI feedback for the integration test.',
       );
     }

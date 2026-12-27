@@ -13,10 +13,7 @@ import '../../widgets/page_state.dart';
 import 'job_guide_screen.dart';
 
 class JobsPage extends StatefulWidget {
-  const JobsPage({
-    super.key,
-    required this.onTakeTest,
-  });
+  const JobsPage({super.key, required this.onTakeTest});
 
   final VoidCallback onTakeTest;
 
@@ -29,6 +26,7 @@ class _JobsPageState extends State<JobsPage> {
   String _location = 'All';
   String _query = '';
   String? _selectedJobId;
+  int _selectedJobTab = 0;
   late Future<List<DemoJob>> _jobsFuture;
 
   @override
@@ -68,11 +66,7 @@ class _JobsPageState extends State<JobsPage> {
               return const PageLoading();
             }
             if (snapshot.hasError) {
-              logPageError(
-                'Demo jobs',
-                snapshot.error!,
-                snapshot.stackTrace,
-              );
+              logPageError('Demo jobs', snapshot.error!, snapshot.stackTrace);
               return PageError(
                 message: 'Unable to load demo jobs.',
                 onRetry: () {
@@ -90,37 +84,40 @@ class _JobsPageState extends State<JobsPage> {
               final locationMatches =
                   _location == 'All' || job.location == _location;
               final query = _query.trim().toLowerCase();
-              final queryMatches = query.isEmpty ||
+              final queryMatches =
+                  query.isEmpty ||
                   job.title.toLowerCase().contains(query) ||
                   job.company.toLowerCase().contains(query) ||
                   job.location.toLowerCase().contains(query);
               return typeMatches && locationMatches && queryMatches;
             }).toList();
-            final skillMatches = filtered
-                .map(
-                  (job) => (
-                    job: job,
-                    match: demoJobSkillMatchPercent(
-                      user.verifiedSkills,
-                      job,
-                    ),
-                  ),
-                )
-                .toList()
-              ..sort((a, b) {
-                final aMatch = a.match ?? -1;
-                final bMatch = b.match ?? -1;
-                return bMatch.compareTo(aMatch);
-              });
-            final interestMatches = filtered
-                .map(
-                  (job) => (
-                    job: job,
-                    match: demoJobInterestMatchPercent(user, job),
-                  ),
-                )
-                .toList()
-              ..sort((a, b) => b.match.compareTo(a.match));
+            final skillMatches =
+                filtered
+                    .map(
+                      (job) => (
+                        job: job,
+                        match: demoJobSkillMatchPercent(
+                          user.verifiedSkills,
+                          job,
+                        ),
+                      ),
+                    )
+                    .toList()
+                  ..sort((a, b) {
+                    final aMatch = a.match ?? -1;
+                    final bMatch = b.match ?? -1;
+                    return bMatch.compareTo(aMatch);
+                  });
+            final interestMatches =
+                filtered
+                    .map(
+                      (job) => (
+                        job: job,
+                        match: demoJobInterestMatchPercent(user, job),
+                      ),
+                    )
+                    .toList()
+                  ..sort((a, b) => b.match.compareTo(a.match));
 
             return DefaultTabController(
               length: 2,
@@ -129,7 +126,8 @@ class _JobsPageState extends State<JobsPage> {
                 children: [
                   const PageHeader(
                     title: 'Jobs',
-                    subtitle: 'Explore listings by skill match or your interests.',
+                    subtitle:
+                        'Explore listings by skill match or your interests.',
                   ),
                   const Chip(label: Text('Demo data')),
                   const SizedBox(height: 16),
@@ -200,7 +198,10 @@ class _JobsPageState extends State<JobsPage> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const TabBar(
+                  TabBar(
+                    onTap: (index) => setState(() {
+                      _selectedJobTab = index;
+                    }),
                     tabs: [
                       Tab(text: 'Matches my skills'),
                       Tab(text: 'Matches my interests'),
@@ -209,29 +210,17 @@ class _JobsPageState extends State<JobsPage> {
                   const SizedBox(height: 16),
                   SizedBox(
                     height: 560,
-                    child: TabBarView(
-                      children: [
-                        _JobList(
-                          items: skillMatches,
-                          verifiedSkills: user.verifiedSkills,
-                          skillTab: true,
-                          onTakeTest: widget.onTakeTest,
-                          selectedJobId: _selectedJobId,
-                          onSelectJob: (job) => setState(() {
-                            _selectedJobId = job.id;
-                          }),
-                        ),
-                        _JobList(
-                          items: interestMatches,
-                          verifiedSkills: user.verifiedSkills,
-                          skillTab: false,
-                          onTakeTest: widget.onTakeTest,
-                          selectedJobId: _selectedJobId,
-                          onSelectJob: (job) => setState(() {
-                            _selectedJobId = job.id;
-                          }),
-                        ),
-                      ],
+                    child: _JobList(
+                      items: _selectedJobTab == 0
+                          ? skillMatches
+                          : interestMatches,
+                      verifiedSkills: user.verifiedSkills,
+                      skillTab: _selectedJobTab == 0,
+                      onTakeTest: widget.onTakeTest,
+                      selectedJobId: _selectedJobId,
+                      onSelectJob: (job) => setState(() {
+                        _selectedJobId = job.id;
+                      }),
                     ),
                   ),
                 ],
@@ -268,9 +257,8 @@ class _JobList extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        final selected = items
-                .where((item) => item.job.id == selectedJobId)
-                .firstOrNull ??
+        final selected =
+            items.where((item) => item.job.id == selectedJobId).firstOrNull ??
             items.first;
         if (constraints.maxWidth >= 900) {
           return Row(
@@ -287,10 +275,7 @@ class _JobList extends StatelessWidget {
                             subtitle: Text(
                               '${item.job.company} · ${item.job.location}',
                             ),
-                            trailing: MatchRing(
-                              percent: item.match,
-                              size: 48,
-                            ),
+                            trailing: MatchRing(percent: item.match, size: 48),
                             onTap: () => onSelectJob(item.job),
                           ),
                         ),
@@ -377,10 +362,7 @@ class _DemoJobCard extends StatelessWidget {
       onPrepare: () {
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => JobGuideScreen(
-              job: job,
-              onTakeTest: onTakeTest,
-            ),
+            builder: (_) => JobGuideScreen(job: job, onTakeTest: onTakeTest),
           ),
         );
       },

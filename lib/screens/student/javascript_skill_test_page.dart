@@ -48,10 +48,11 @@ class _Attempt {
 }
 
 class _SkillTestPageState extends State<JavascriptSkillTestPage> {
-  final _codeController =
-      TextEditingController(text: javascriptCodingStarter);
-  final _answerControllers =
-      List<TextEditingController>.generate(2, (_) => TextEditingController());
+  final _codeController = TextEditingController(text: javascriptCodingStarter);
+  final _answerControllers = List<TextEditingController>.generate(
+    2,
+    (_) => TextEditingController(),
+  );
 
   _TestStep _step = _TestStep.mcq;
   final _mcqAnswers = List<int?>.filled(javascriptMcqs.length, null);
@@ -152,8 +153,7 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         _attempts.add(
           _Attempt(
             code: _codeController.text,
-            seconds:
-                DateTime.now().difference(_startedAt).inSeconds,
+            seconds: DateTime.now().difference(_startedAt).inSeconds,
             passedCount: passedCount,
             errorText: errorText,
           ),
@@ -188,8 +188,7 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
       _error = null;
     });
     try {
-      final questions =
-          await AiService().generateQuestions(
+      final questions = await AiService().generateQuestions(
         javascriptCodingProblem,
         _codeController.text,
       );
@@ -281,16 +280,14 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
           .asMap()
           .entries
           .where(
-            (entry) =>
-                entry.value == javascriptMcqs[entry.key].correctIndex,
+            (entry) => entry.value == javascriptMcqs[entry.key].correctIndex,
           )
           .length;
-      final codePassed =
-          _codeResults.where((result) => result.passed).length;
-      _mcqScore =
-          mcqTotal == 0 ? 0 : ((mcqCorrect / mcqTotal) * 100).round();
-      _codeScore =
-          codeTotal == 0 ? 0 : ((codePassed / codeTotal) * 100).round();
+      final codePassed = _codeResults.where((result) => result.passed).length;
+      _mcqScore = mcqTotal == 0 ? 0 : ((mcqCorrect / mcqTotal) * 100).round();
+      _codeScore = codeTotal == 0
+          ? 0
+          : ((codePassed / codeTotal) * 100).round();
       _total = _usingStaticQuestions
           ? calculateSkillTestScoreWithoutExplanation(
               mcqCorrect: mcqCorrect,
@@ -372,18 +369,15 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         'method': 'practical',
         'createdAt': FieldValue.serverTimestamp(),
       });
-      if (_total >= 40) {
-        batch.update(
-          firestore.collection('users').doc(uid),
-          <String, dynamic>{
-            'verifiedSkills.${skillKey('JavaScript')}': <String, dynamic>{
-              'score': _total,
-              'level': _level,
-              'method': 'practical',
-            },
-          },
-        );
-      }
+      batch.update(firestore.collection('users').doc(uid), <String, dynamic>{
+        'verifiedSkills.${skillKey('JavaScript')}': _total >= 40
+            ? <String, dynamic>{
+                'score': _total,
+                'level': _level,
+                'method': 'practical',
+              }
+            : FieldValue.delete(),
+      });
       await batch.commit();
     } catch (error, stackTrace) {
       debugPrint('JavaScript result save error: $error');
@@ -442,30 +436,30 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
           title: 'JavaScript · Question ${_mcqIndex + 1}',
           subtitle: 'Answer all five questions, then review before coding.',
         ),
-        LinearProgressIndicator(
-          value: (_mcqIndex + 1) / javascriptMcqs.length,
-        ),
+        LinearProgressIndicator(value: (_mcqIndex + 1) / javascriptMcqs.length),
         const SizedBox(height: 16),
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(question.question,
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                question.question,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
               ...question.options.asMap().entries.map(
-                    (option) => RadioListTile<int>(
-                      value: option.key,
-                      groupValue: _mcqAnswers[_mcqIndex],
-                      title: Text(option.value),
-                      onChanged: (value) {
-                        setState(() {
-                          _mcqAnswers[_mcqIndex] = value;
-                          _error = null;
-                        });
-                      },
-                    ),
-                  ),
+                (option) => RadioListTile<int>(
+                  value: option.key,
+                  groupValue: _mcqAnswers[_mcqIndex],
+                  title: Text(option.value),
+                  onChanged: (value) {
+                    setState(() {
+                      _mcqAnswers[_mcqIndex] = value;
+                      _error = null;
+                    });
+                  },
+                ),
+              ),
             ],
           ),
         ),
@@ -478,37 +472,38 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
             ),
           ),
         const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed:
-                    _mcqIndex == 0 ? null : () => setState(() => _mcqIndex--),
-                child: const Text('Previous'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (_mcqAnswers[_mcqIndex] == null) {
-                    setState(() => _error = 'Choose an answer to continue.');
-                    return;
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: _mcqIndex == 0
+                  ? null
+                  : () => setState(() => _mcqIndex--),
+              child: const Text('Previous'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (_mcqAnswers[_mcqIndex] == null) {
+                  setState(() => _error = 'Choose an answer to continue.');
+                  return;
+                }
+                setState(() {
+                  _error = null;
+                  if (_mcqIndex == javascriptMcqs.length - 1) {
+                    _isReviewingMcqs = true;
+                  } else {
+                    _mcqIndex++;
                   }
-                  setState(() {
-                    _error = null;
-                    if (_mcqIndex == javascriptMcqs.length - 1) {
-                      _isReviewingMcqs = true;
-                    } else {
-                      _mcqIndex++;
-                    }
-                  });
-                },
-                child: Text(
-                  _mcqIndex == javascriptMcqs.length - 1
-                      ? 'Review answers'
-                      : 'Next',
-                ),
+                });
+              },
+              child: Text(
+                _mcqIndex == javascriptMcqs.length - 1
+                    ? 'Review answers'
+                    : 'Next',
               ),
-            ],
+            ),
+          ],
         ),
       ],
     );
@@ -518,48 +513,48 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-          const PageHeader(
-            title: 'Review MCQs',
-            subtitle: 'Change any answer before moving on to the coding problem.',
-          ),
-          ...javascriptMcqs.asMap().entries.map(
-                (entry) => Card(
-                  child: ListTile(
-                    title: Text('${entry.key + 1}. ${entry.value.question}'),
-                    subtitle: Text(
-                      _mcqAnswers[entry.key] == null
-                          ? 'Not answered'
-                          : entry.value.options[_mcqAnswers[entry.key]!],
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => setState(() {
-                        _mcqIndex = entry.key;
-                        _isReviewingMcqs = false;
-                      }),
-                      child: const Text('Change'),
-                    ),
-                  ),
-                ),
+        const PageHeader(
+          title: 'Review MCQs',
+          subtitle: 'Change any answer before moving on to the coding problem.',
+        ),
+        ...javascriptMcqs.asMap().entries.map(
+          (entry) => Card(
+            child: ListTile(
+              title: Text('${entry.key + 1}. ${entry.value.question}'),
+              subtitle: Text(
+                _mcqAnswers[entry.key] == null
+                    ? 'Not answered'
+                    : entry.value.options[_mcqAnswers[entry.key]!],
               ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              trailing: TextButton(
+                onPressed: () => setState(() {
+                  _mcqIndex = entry.key;
+                  _isReviewingMcqs = false;
+                }),
+                child: const Text('Change'),
+              ),
             ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: () => setState(() => _isReviewingMcqs = false),
-                child: const Text('Back to questions'),
-              ),
-              FilledButton(
-                onPressed: _goToCoding,
-                child: const Text('Continue to coding'),
-              ),
-            ],
           ),
+        ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(
+              onPressed: () => setState(() => _isReviewingMcqs = false),
+              child: const Text('Back to questions'),
+            ),
+            FilledButton(
+              onPressed: _goToCoding,
+              child: const Text('Continue to coding'),
+            ),
+          ],
+        ),
       ],
     );
   }

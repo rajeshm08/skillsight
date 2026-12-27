@@ -83,7 +83,7 @@ const mcqSkillTests = <McqSkillTest>[
         correctIndex: 2,
       ),
       McqQuestion(
-        question: 'Which display value creates a one-dimensional layout?',
+        question: 'Which display value uses the Flexbox layout model?',
         options: ['block', 'grid', 'flex', 'inline'],
         correctIndex: 2,
       ),
@@ -108,7 +108,7 @@ const mcqSkillTests = <McqSkillTest>[
         correctIndex: 1,
       ),
       McqQuestion(
-        question: 'Which media query targets narrow screens?',
+        question: 'Which media query matches viewport widths of 600px or less?',
         options: [
           '@media (min-width: 1200px)',
           '@media (max-width: 600px)',
@@ -133,12 +133,12 @@ const mcqSkillTests = <McqSkillTest>[
         correctIndex: 1,
       ),
       McqQuestion(
-        question: 'Which collection is ordered and mutable?',
+        question: 'Which built-in type is an ordered, mutable sequence?',
         options: ['tuple', 'set', 'list', 'dict'],
         correctIndex: 2,
       ),
       McqQuestion(
-        question: 'Which syntax creates a dictionary?',
+        question: 'Which literal creates an empty dictionary in Python?',
         options: ['[]', '{}', '()', '<>'],
         correctIndex: 1,
       ),
@@ -183,7 +183,7 @@ const mcqSkillTests = <McqSkillTest>[
     skill: 'Flutter/Dart',
     questions: [
       McqQuestion(
-        question: 'Which Dart keyword declares a final value?',
+        question: 'Which keyword prevents reassignment when a value is initialized at runtime?',
         options: ['var', 'const', 'final', 'static'],
         correctIndex: 2,
       ),
@@ -193,32 +193,44 @@ const mcqSkillTests = <McqSkillTest>[
         correctIndex: 2,
       ),
       McqQuestion(
-        question: 'Which widget is immutable?',
-        options: ['StatelessWidget', 'StatefulWidget', 'State', 'InheritedWidget'],
+        question:
+            'Which widget base class provides build() without a State object?',
+        options: [
+          'StatelessWidget',
+          'StatefulWidget',
+          'State',
+          'InheritedWidget',
+        ],
         correctIndex: 0,
       ),
       McqQuestion(
-        question: 'Which method rebuilds a StatefulWidget?',
+        question: 'Which State method schedules a rebuild after state changes?',
         options: ['setState', 'update', 'rebuild', 'refresh'],
         correctIndex: 0,
       ),
       McqQuestion(
-        question: 'Which Dart collection is unordered?',
+        question: 'Which Dart core collection stores unique elements rather than key-value entries?',
         options: ['List', 'Map', 'Set', 'Queue'],
         correctIndex: 2,
       ),
       McqQuestion(
-        question: 'Which widget adds padding around a child?',
+        question:
+            'Which widget requires a padding value when wrapping a child?',
         options: ['Container', 'Padding', 'SizedBox', 'Align'],
         correctIndex: 1,
       ),
       McqQuestion(
-        question: 'Which package manages navigation in basic Flutter apps?',
-        options: ['Navigator', 'Router', 'MaterialApp', 'PageRoute'],
+        question: 'Which API pushes a route onto Flutter’s imperative navigation stack?',
+        options: [
+          'Navigator.push',
+          'RouteSettings',
+          'MaterialPageRoute',
+          'Navigator.pop',
+        ],
         correctIndex: 0,
       ),
       McqQuestion(
-        question: 'Which Dart type can be null safely?',
+        question: 'Which type annotation keeps a variable integer-typed while allowing null?',
         options: ['int', 'int?', 'final', 'dynamic!'],
         correctIndex: 1,
       ),
@@ -238,7 +250,7 @@ const mcqSkillTests = <McqSkillTest>[
     skill: 'SQL',
     questions: [
       McqQuestion(
-        question: 'Which SQL statement reads rows?',
+        question: 'Which SQL query statement retrieves rows from a table?',
         options: ['GET', 'SELECT', 'READ', 'FETCH'],
         correctIndex: 1,
       ),
@@ -248,7 +260,8 @@ const mcqSkillTests = <McqSkillTest>[
         correctIndex: 1,
       ),
       McqQuestion(
-        question: 'Which join returns rows from both tables that match?',
+        question:
+            'Which join returns only rows with matching keys from both tables?',
         options: ['LEFT JOIN', 'RIGHT JOIN', 'INNER JOIN', 'CROSS JOIN'],
         correctIndex: 2,
       ),
@@ -283,7 +296,8 @@ const mcqSkillTests = <McqSkillTest>[
         correctIndex: 0,
       ),
       McqQuestion(
-        question: 'Which clause limits returned rows?',
+        question:
+            'In PostgreSQL and SQLite, which clause limits returned rows?',
         options: ['TOP', 'LIMIT', 'ROWS', 'FIRST'],
         correctIndex: 1,
       ),

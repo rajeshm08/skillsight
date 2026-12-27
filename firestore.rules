@@ -12,6 +12,29 @@ service cloud.firestore {
               .data.role == 'hr';
     }
 
+    function validTestResultId(resultId, skill) {
+      return (
+            skill == 'JavaScript'
+            && resultId == request.auth.uid + '_javascript'
+          )
+          || (
+            skill == 'HTML & CSS'
+            && resultId == request.auth.uid + '_html_css'
+          )
+          || (
+            skill == 'Python'
+            && resultId == request.auth.uid + '_python'
+          )
+          || (
+            skill == 'Flutter/Dart'
+            && resultId == request.auth.uid + '_Flutter_Dart'
+          )
+          || (
+            skill == 'SQL'
+            && resultId == request.auth.uid + '_sql'
+          );
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (
@@ -45,13 +68,7 @@ service cloud.firestore {
 
       allow create, update: if signedIn()
           && request.resource.data.uid == request.auth.uid
-          && (
-            resultId == request.auth.uid + '_javascript'
-            || resultId == request.auth.uid + '_html_css'
-            || resultId == request.auth.uid + '_python'
-            || resultId == request.auth.uid + '_Flutter_Dart'
-            || resultId == request.auth.uid + '_sql'
-          );
+          && validTestResultId(resultId, request.resource.data.skill);
 
       allow delete: if false;
     }
