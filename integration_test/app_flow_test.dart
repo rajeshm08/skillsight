@@ -133,14 +133,13 @@ void main() {
     expect(find.text('Demo data'), findsOneWidget);
     await tester.tap(find.text('Matches my interests'));
     await _pumpUntil(tester, find.text('Matches my interests'));
-    await tester.enterText(
+    await _enterText(
+      tester,
       find.byType(TextField).first,
       'Frontend Developer Intern',
     );
     await _pumpUntil(tester, find.text('Frontend Developer Intern'));
-    final frontendJob = find.text(
-      'Pixel Theni Studio (Demo) · Hyderabad',
-    );
+    final frontendJob = find.text('Pixel Theni Studio (Demo) · Hyderabad');
     await tester.ensureVisible(frontendJob);
     await tester.tap(frontendJob);
     await tester.pumpAndSettle();
@@ -163,7 +162,14 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await _pumpUntil(tester, find.text('Find students'));
 
-    await tester.enterText(find.byType(TextField).first, email);
+    final studentSearchField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText ==
+              'Search name, email, college, or city',
+    );
+    await _pumpUntil(tester, studentSearchField);
+    await _enterText(tester, studentSearchField, email);
     await _pumpUntil(tester, find.text('View profile'));
     await tester.tap(find.text('View profile').first);
     await tester.dragUntilVisible(
@@ -173,6 +179,7 @@ void main() {
     );
     await _pumpUntil(tester, find.text('Proof Card · JavaScript'));
     expect(find.text('Explanation: 80/100'), findsOneWidget);
+    await _pumpUntil(tester, find.text('HR status: Not marked'));
     await tester.ensureVisible(find.text('Shortlist'));
     await tester.tap(find.text('Shortlist'));
     await _pumpUntil(tester, find.text('HR status: Shortlisted'));
@@ -207,6 +214,7 @@ Future<void> _enterLogin(
     find.widgetWithText(TextFormField, 'Password'),
     password,
   );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _completeOnboarding(WidgetTester tester) async {
@@ -226,9 +234,9 @@ Future<void> _completeOnboarding(WidgetTester tester) async {
   await _tapVisibleText(tester, 'Save and continue');
 
   await _pumpUntil(tester, find.textContaining('Step 4 of 6'));
-  await tester.enterText(find.byType(TextField).first, 'Test certificate');
+  await _enterText(tester, find.byType(TextField).first, 'Test certificate');
   await tester.tap(find.byIcon(Icons.add).first);
-  await tester.enterText(find.byType(TextField).at(1), 'English');
+  await _enterText(tester, find.byType(TextField).at(1), 'English');
   await tester.tap(find.byIcon(Icons.add).last);
   await _tapVisibleText(tester, 'Save and continue');
 
@@ -237,7 +245,7 @@ Future<void> _completeOnboarding(WidgetTester tester) async {
   await tester.tap(find.text('Job or internship'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('internship').last);
-  await tester.enterText(find.byType(TextField).first, 'Remote');
+  await _enterText(tester, find.byType(TextField).first, 'Remote');
   await tester.tap(find.byIcon(Icons.add).first);
   await _tapVisibleText(tester, 'Save and continue');
 
@@ -253,6 +261,16 @@ Future<void> _enterField(
   String value,
 ) async {
   await tester.enterText(find.widgetWithText(TextFormField, label), value);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _enterText(
+  WidgetTester tester,
+  Finder finder,
+  String value,
+) async {
+  await tester.enterText(finder, value);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _tapVisibleText(WidgetTester tester, String label) async {
@@ -303,7 +321,7 @@ Future<void> _completeJavascriptTest(WidgetTester tester) async {
   }
   await tester.tap(find.text('Continue to coding'));
   await _pumpUntil(tester, find.text('JavaScript code'));
-  await tester.enterText(find.byType(TextField).first, '''
+  await _enterText(tester, find.byType(TextField).first, '''
 function solve(input) {
   const distinct = [...new Set(input)].sort((a, b) => b - a);
   return distinct.length < 2 ? null : distinct[1];
@@ -316,8 +334,9 @@ function solve(input) {
   await tester.tap(find.text('Continue to explain-back'));
   await _pumpUntil(tester, find.text('Explain-Back'));
   final answerFields = find.byType(TextField);
-  await tester.enterText(answerFields.at(0), 'I track distinct values.');
-  await tester.enterText(
+  await _enterText(tester, answerFields.at(0), 'I track distinct values.');
+  await _enterText(
+    tester,
     answerFields.at(1),
     'I return null if there are fewer than two.',
   );
@@ -372,12 +391,5 @@ Future<void> _checkNoFlutterException(WidgetTester tester) async {
     }
     errors.add(error.toString());
   }
-  expect(
-    errors,
-    isEmpty,
-    reason: [
-      ...errors,
-      ..._flutterErrors,
-    ].join('\n\n'),
-  );
+  expect(errors, isEmpty, reason: [...errors, ..._flutterErrors].join('\n\n'));
 }
