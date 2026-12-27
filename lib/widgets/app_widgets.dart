@@ -616,33 +616,50 @@ class LoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: List<Widget>.generate(
-              count,
-              (index) => Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Container(
-                  height: index == 0 ? 56 : 112,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border.all(color: AppColors.border),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: index == 0 ? 0.5 : 0.8,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableHeight = constraints.maxHeight.isFinite
+            ? (constraints.maxHeight - 48).clamp(0.0, double.infinity)
+            : double.infinity;
+        var visibleCount = 0;
+        var usedHeight = 0.0;
+        for (var index = 0; index < count; index++) {
+          final itemHeight = index == 0 ? 56.0 : 112.0;
+          if (usedHeight + itemHeight + 16 > availableHeight) {
+            break;
+          }
+          usedHeight += itemHeight + 16;
+          visibleCount++;
+        }
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: List<Widget>.generate(
+                  visibleCount,
+                  (index) => Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
                     child: Container(
-                      height: 12,
+                      height: index == 0 ? 56 : 112,
                       decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(8),
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.all(20),
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: index == 0 ? 0.5 : 0.8,
+                        child: Container(
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -650,8 +667,8 @@ class LoadingSkeleton extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
