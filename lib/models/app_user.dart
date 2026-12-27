@@ -51,8 +51,7 @@ class AppUser {
 
   List<String> get claimedSkills => skills.keys.toList();
 
-  String get dreamRole =>
-      preferredRoles.isEmpty ? '' : preferredRoles.first;
+  String get dreamRole => preferredRoles.isEmpty ? '' : preferredRoles.first;
 
   factory AppUser.fromMap(Map<String, dynamic>? map, String uid) {
     final data = map ?? <String, dynamic>{};
@@ -83,13 +82,12 @@ class AppUser {
       certifications: _stringList(data['certifications']),
       projects: rawProjects is List
           ? rawProjects
-              .whereType<Map>()
-              .map(
-                (project) => UserProject.fromMap(
-                  Map<String, dynamic>.from(project),
-                ),
-              )
-              .toList()
+                .whereType<Map>()
+                .map(
+                  (project) =>
+                      UserProject.fromMap(Map<String, dynamic>.from(project)),
+                )
+                .toList()
           : <UserProject>[],
       languages: _stringList(data['languages']),
       preferredRoles: _stringList(data['preferredRoles']),
@@ -98,12 +96,10 @@ class AppUser {
       verifiedSkills: rawVerified is Map
           ? rawVerified.map((key, value) {
               final skill = skillDisplayName(key.toString());
-              final skillData =
-                  value is Map ? Map<String, dynamic>.from(value) : null;
-              return MapEntry(
-                skill,
-                VerifiedSkill.fromMap(skillData, skill),
-              );
+              final skillData = value is Map
+                  ? Map<String, dynamic>.from(value)
+                  : null;
+              return MapEntry(skill, VerifiedSkill.fromMap(skillData, skill));
             })
           : <String, VerifiedSkill>{},
       hrVisible: data['hrVisible'] == true,
@@ -111,10 +107,8 @@ class AppUser {
       onboardingComplete: data['onboardingComplete'] == true,
       weeklyPlans: rawWeeklyPlans is Map
           ? rawWeeklyPlans.map(
-              (key, value) => MapEntry(
-                key.toString(),
-                value is String ? value : '',
-              ),
+              (key, value) =>
+                  MapEntry(key.toString(), value is String ? value : ''),
             )
           : <String, String>{},
     );
@@ -138,10 +132,9 @@ class AppUser {
       'preferredRoles': preferredRoles,
       'jobPreference': jobPreference,
       'preferredLocations': preferredLocations,
-      'verifiedSkills':
-          verifiedSkills.map(
-            (key, value) => MapEntry(skillKey(key), value.toMap()),
-          ),
+      'verifiedSkills': verifiedSkills.map(
+        (key, value) => MapEntry(skillKey(key), value.toMap()),
+      ),
       'hrVisible': hrVisible,
       'onboardingStep': onboardingStep,
       'onboardingComplete': onboardingComplete,
@@ -184,11 +177,13 @@ class UserProject {
     required this.title,
     required this.desc,
     required this.link,
+    this.source = '',
   });
 
   final String title;
   final String desc;
   final String link;
+  final String source;
 
   factory UserProject.fromMap(Map<String, dynamic>? map) {
     final data = map ?? <String, dynamic>{};
@@ -196,6 +191,7 @@ class UserProject {
       title: data['title'] is String ? data['title'] as String : '',
       desc: data['desc'] is String ? data['desc'] as String : '',
       link: data['link'] is String ? data['link'] as String : '',
+      source: data['source'] is String ? data['source'] as String : '',
     );
   }
 
@@ -204,6 +200,7 @@ class UserProject {
       'title': title,
       'desc': desc,
       'link': link,
+      if (source.isNotEmpty) 'source': source,
     };
   }
 }
@@ -235,8 +232,8 @@ class VerifiedSkill {
     final method = storedMethod is String && storedMethod.isNotEmpty
         ? storedMethod
         : skill == 'JavaScript'
-            ? 'practical'
-            : 'mcq';
+        ? 'practical'
+        : 'mcq';
 
     return VerifiedSkill(
       skill: skill,
@@ -247,11 +244,7 @@ class VerifiedSkill {
   }
 
   Map<String, dynamic> toMap() {
-    return <String, dynamic>{
-      'score': score,
-      'level': level,
-      'method': method,
-    };
+    return <String, dynamic>{'score': score, 'level': level, 'method': method};
   }
 
   static String _levelForScore(int score) {

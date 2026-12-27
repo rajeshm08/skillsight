@@ -39,17 +39,14 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
           return const PageLoading();
         }
         if (snapshot.hasError) {
-          logPageError(
-            'Search students',
-            snapshot.error!,
-            snapshot.stackTrace,
-          );
+          logPageError('Search students', snapshot.error!, snapshot.stackTrace);
           return ErrorState(
             message: 'Unable to load visible students.',
             onRetry: () => setState(() {}),
           );
         }
-        final students = snapshot.data?.docs
+        final students =
+            snapshot.data?.docs
                 .map((doc) => AppUser.fromMap(doc.data(), doc.id))
                 .where((student) {
                   final verified = student.verifiedSkills[_skill];
@@ -217,10 +214,7 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
 }
 
 class StudentDetailScreen extends StatefulWidget {
-  const StudentDetailScreen({
-    super.key,
-    required this.student,
-  });
+  const StudentDetailScreen({super.key, required this.student});
 
   final AppUser student;
 
@@ -312,22 +306,19 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   children: [
                     FilledButton(
                       onPressed: () {
-                            window.open(
-                              'mailto:${widget.student.email}',
-                              '_self',
-                            );
+                        window.open('mailto:${widget.student.email}', '_self');
                       },
                       child: const Text('Email'),
                     ),
                     OutlinedButton(
                       onPressed: widget.student.phone.isEmpty
-                              ? null
-                              : () {
-                                  window.open(
-                                    'tel:${widget.student.phone}',
-                                    '_self',
-                                  );
-                                },
+                          ? null
+                          : () {
+                              window.open(
+                                'tel:${widget.student.phone}',
+                                '_self',
+                              );
+                            },
                       child: const Text('Call'),
                     ),
                   ],
@@ -336,6 +327,51 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          if (widget.student.projects.isNotEmpty)
+            SectionCard(
+              title: 'Projects',
+              child: Column(
+                children: widget.student.projects
+                    .map(
+                      (project) => Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                project.title,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              if (project.source == 'github') ...[
+                                const SizedBox(height: 4),
+                                const Chip(label: Text('Imported from GitHub')),
+                              ],
+                              if (project.desc.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(project.desc),
+                              ],
+                              if (project.link.isNotEmpty)
+                                TextButton(
+                                  onPressed: _isExternalWebLink(project.link)
+                                      ? () =>
+                                            window.open(project.link, '_blank')
+                                      : null,
+                                  child: Text(
+                                    project.link,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          const SizedBox(height: 16),
           if (widget.student.verifiedSkills.isEmpty)
             const EmptyState(message: 'No verified skills or Proof Cards yet.')
           else
@@ -343,9 +379,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               (skill) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                 stream: FirebaseFirestore.instance
                     .collection('testResults')
-                    .doc(
-                      skillResultDocumentId(widget.student.uid, skill.skill),
-                    )
+                    .doc(skillResultDocumentId(widget.student.uid, skill.skill))
                     .snapshots(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -367,12 +401,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                       message: 'No ${skill.skill} Proof Card is available.',
                     );
                   }
-                  final result =
-                      TestResult.fromMap(document.data(), document.id);
-                  return ProofCard(
-                    result: result,
-                    canGenerateSummary: false,
+                  final result = TestResult.fromMap(
+                    document.data(),
+                    document.id,
                   );
+                  return ProofCard(result: result, canGenerateSummary: false);
                 },
               ),
             ),
@@ -397,7 +430,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 }
                 final status = snapshot.data?.docs.isNotEmpty == true
                     ? snapshot.data!.docs.first.data()['status']?.toString() ??
-                        ''
+                          ''
                     : '';
                 return SectionCard(
                   title: 'HR status: ${status.isEmpty ? 'Not marked' : status}',
@@ -426,7 +459,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                           ),
                         ),
                     ],
-                    ),
+                  ),
                 );
               },
             ),
@@ -434,4 +467,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
       ),
     );
   }
+}
+
+bool _isExternalWebLink(String value) {
+  final uri = Uri.tryParse(value);
+  return uri != null &&
+      (uri.scheme == 'https' || uri.scheme == 'http') &&
+      uri.host.isNotEmpty;
 }

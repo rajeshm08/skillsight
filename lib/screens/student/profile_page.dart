@@ -3,11 +3,14 @@
 import 'package:flutter/material.dart';
 
 import '../../data/skills.dart';
+import '../../domain/github_projects.dart';
 import '../../domain/profile_logic.dart';
 import '../../models/app_user.dart';
+import '../../services/github_projects_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/page_state.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.user});
@@ -30,6 +33,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final _certificationController = TextEditingController();
   final _languageController = TextEditingController();
   final _locationController = TextEditingController();
+  final _githubController = TextEditingController();
 
   late Map<String, String> _skills;
   late List<String> _certifications;
@@ -39,10 +43,15 @@ class _ProfilePageState extends State<ProfilePage> {
   late String _jobPreference;
   late List<String> _preferredLocations;
   late bool _hrVisible;
+  List<GitHubRepository> _githubRepositories = <GitHubRepository>[];
+  final Set<String> _selectedGitHubRepositories = <String>{};
   int _step = 0;
   bool _isEditing = false;
   bool _isSaving = false;
+  bool _isFetchingGitHub = false;
   String? _error;
+  String? _githubError;
+  String? _githubMessage;
 
   static const _stepTitles = <String>[
     'Personal',
@@ -68,8 +77,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _collegeController.text = user.college;
     _degreeController.text = user.degree;
     _yearController.text = user.year;
-    _cgpaController.text =
-        user.cgpa == 0 ? '' : user.cgpa.toStringAsFixed(1);
+    _cgpaController.text = user.cgpa == 0 ? '' : user.cgpa.toStringAsFixed(1);
     _skills = Map<String, String>.from(user.skills);
     _certifications = List<String>.from(user.certifications);
     _projects = List<UserProject>.from(user.projects);
@@ -102,6 +110,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _certificationController.dispose();
     _languageController.dispose();
     _locationController.dispose();
+    _githubController.dispose();
     super.dispose();
   }
 
@@ -153,8 +162,9 @@ class _ProfilePageState extends State<ProfilePage> {
       final nextStep = back ? _step - 1 : _step + 1;
       final complete = !back && _step == _stepTitles.length - 1;
       final updates = _stepUpdates()
-        ..['onboardingStep'] =
-            complete ? _step : nextStep.clamp(0, _stepTitles.length - 1);
+        ..['onboardingStep'] = complete
+            ? _step
+            : nextStep.clamp(0, _stepTitles.length - 1);
       if (complete) {
         updates['onboardingComplete'] = true;
       }
@@ -262,93 +272,107 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 24),
-          SectionCard(
-            title: 'Profile completion',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LinearProgressIndicator(
-                  value: profileCompletionPercent(user) / 100,
-                ),
-                const SizedBox(height: 8),
-                Text('${profileCompletionPercent(user)}% complete'),
-              ],
-            ),
+        SectionCard(
+          title: 'Profile completion',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LinearProgressIndicator(
+                value: profileCompletionPercent(user) / 100,
+              ),
+              const SizedBox(height: 8),
+              Text('${profileCompletionPercent(user)}% complete'),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
-          SectionCard(
-            title: 'Skills',
-            child: user.skills.isEmpty
-                ? const Text('No skills added yet.')
-                : Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: user.skills.entries
-                        .map(
-                          (entry) => SkillBadge(
-                            label: '${entry.key} · ${entry.value}',
-                            selfClaimed: true,
-                          ),
-                        )
-                        .toList(),
-                  ),
-          ),
+        SectionCard(
+          title: 'Skills',
+          child: user.skills.isEmpty
+              ? const Text('No skills added yet.')
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: user.skills.entries
+                      .map(
+                        (entry) => SkillBadge(
+                          label: '${entry.key} · ${entry.value}',
+                          selfClaimed: true,
+                        ),
+                      )
+                      .toList(),
+                ),
+        ),
         const SizedBox(height: 24),
-          SectionCard(
-            title: 'Knowledge',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Languages: ${user.languages.isEmpty ? 'None added' : user.languages.join(', ')}'),
-                const SizedBox(height: 12),
-                Text('Certifications', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                if (user.certifications.isEmpty)
-                  const Text('No certifications added.')
-                else
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: user.certifications
-                        .map((item) => Chip(label: Text(item)))
-                        .toList(),
-                  ),
-              ],
-            ),
+        SectionCard(
+          title: 'Knowledge',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Languages: ${user.languages.isEmpty ? 'None added' : user.languages.join(', ')}',
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Certifications',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              if (user.certifications.isEmpty)
+                const Text('No certifications added.')
+              else
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: user.certifications
+                      .map((item) => Chip(label: Text(item)))
+                      .toList(),
+                ),
+            ],
           ),
+        ),
         const SizedBox(height: 24),
-          SectionCard(
-            title: 'Projects',
-            child: user.projects.isEmpty
-                ? const Text('No projects added.')
-                : Column(
-                    children: user.projects
-                        .map(
-                          (project) => Card(
-                            child: ListTile(
-                              title: Text(project.title),
-                              subtitle: Text(
-                                '${project.desc}\n${project.link}',
-                              ),
-                              isThreeLine: true,
-                            ),
+        SectionCard(
+          title: 'Projects',
+          child: user.projects.isEmpty
+              ? const Text('No projects added.')
+              : Column(
+                  children: user.projects
+                      .map(
+                        (project) => Card(
+                          child: ListTile(
+                            title: Text(project.title),
+                            subtitle: Text('${project.desc}\n${project.link}'),
+                            trailing: project.source == 'github'
+                                ? const Chip(
+                                    label: Text('Imported from GitHub'),
+                                  )
+                                : null,
+                            isThreeLine: true,
                           ),
-                        )
-                        .toList(),
-                  ),
+                        ),
+                      )
+                      .toList(),
+                ),
+        ),
+        const SizedBox(height: 24),
+        SectionCard(
+          title: 'Interests',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Roles: ${user.preferredRoles.isEmpty ? 'None selected' : user.preferredRoles.join(', ')}',
+              ),
+              Text(
+                'Type: ${user.jobPreference.isEmpty ? 'Not selected' : user.jobPreference}',
+              ),
+              Text(
+                'Locations: ${user.preferredLocations.isEmpty ? 'None added' : user.preferredLocations.join(', ')}',
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
-          SectionCard(
-            title: 'Interests',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Roles: ${user.preferredRoles.isEmpty ? 'None selected' : user.preferredRoles.join(', ')}'),
-                Text('Type: ${user.jobPreference.isEmpty ? 'Not selected' : user.jobPreference}'),
-                Text('Locations: ${user.preferredLocations.isEmpty ? 'None added' : user.preferredLocations.join(', ')}'),
-              ],
-            ),
-          ),
+        ),
       ],
     );
   }
@@ -358,15 +382,15 @@ class _ProfilePageState extends State<ProfilePage> {
       padding: const EdgeInsets.all(24),
       children: [
         PageHeader(
-          title: widget.user.onboardingComplete ? 'Edit profile' : 'Get started',
-          subtitle: 'Step ${_step + 1} of ${_stepTitles.length} · ${_stepTitles[_step]}',
+          title: widget.user.onboardingComplete
+              ? 'Edit profile'
+              : 'Get started',
+          subtitle:
+              'Step ${_step + 1} of ${_stepTitles.length} · ${_stepTitles[_step]}',
         ),
         LinearProgressIndicator(value: (_step + 1) / _stepTitles.length),
         const SizedBox(height: 16),
-        Form(
-          key: _formKey,
-          child: _buildStep(),
-        ),
+        Form(key: _formKey, child: _buildStep()),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -439,8 +463,9 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _cgpaController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'CGPA',
                 border: OutlineInputBorder(),
@@ -469,10 +494,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     runSpacing: 12,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      SizedBox(
-                        width: 180,
-                        child: Text(skill),
-                      ),
+                      SizedBox(width: 180, child: Text(skill)),
                       DropdownButton<String>(
                         value: _skills[skill],
                         hint: const Text('Not selected'),
@@ -507,7 +529,10 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       case 3:
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _githubProjectImporter(),
+            const SizedBox(height: 16),
             _chipEditor(
               title: 'Certifications',
               controller: _certificationController,
@@ -538,6 +563,10 @@ class _ProfilePageState extends State<ProfilePage> {
                         project.title,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      if (project.source == 'github') ...[
+                        const SizedBox(height: 4),
+                        const Chip(label: Text('Imported from GitHub')),
+                      ],
                       const SizedBox(height: 4),
                       Text(project.desc),
                       Text(project.link),
@@ -596,18 +625,14 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
-              initialValue:
-                  _jobPreference.isEmpty ? null : _jobPreference,
+              initialValue: _jobPreference.isEmpty ? null : _jobPreference,
               decoration: const InputDecoration(
                 labelText: 'Job or internship',
                 border: OutlineInputBorder(),
               ),
               items: const ['job', 'internship']
                   .map(
-                    (type) => DropdownMenuItem(
-                      value: type,
-                      child: Text(type),
-                    ),
+                    (type) => DropdownMenuItem(value: type, child: Text(type)),
                   )
                   .toList(),
               onChanged: (value) {
@@ -673,9 +698,7 @@ class _ProfilePageState extends State<ProfilePage> {
               width: 220,
               child: TextField(
                 controller: controller,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(border: OutlineInputBorder()),
                 onSubmitted: (_) => _addChip(controller, values),
               ),
             ),
@@ -715,6 +738,161 @@ class _ProfilePageState extends State<ProfilePage> {
       values.add(value);
       controller.clear();
     });
+  }
+
+  Future<void> _fetchGitHubProjects() async {
+    if (_isFetchingGitHub) {
+      return;
+    }
+    setState(() {
+      _isFetchingGitHub = true;
+      _githubError = null;
+      _githubMessage = null;
+      _githubRepositories = <GitHubRepository>[];
+      _selectedGitHubRepositories.clear();
+    });
+    try {
+      final repositories = await const GitHubProjectsService()
+          .fetchPublicRepositories(_githubController.text);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _githubRepositories = repositories;
+        if (repositories.isEmpty) {
+          _githubMessage = 'No public non-fork repositories found.';
+        }
+      });
+    } on GitHubProjectsException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _githubError = error.userMessage;
+      });
+    } catch (error, stackTrace) {
+      logPageError('GitHub project import', error, stackTrace);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _githubError = 'Unable to fetch GitHub projects: $error';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFetchingGitHub = false;
+        });
+      }
+    }
+  }
+
+  void _importGitHubProjects() {
+    final selected = _githubRepositories.where(
+      (repository) => _selectedGitHubRepositories.contains(repository.url),
+    );
+    if (_selectedGitHubRepositories.isEmpty) {
+      return;
+    }
+    setState(() {
+      final updated = mergeGitHubRepositories(_projects, selected);
+      final importedCount = updated.length - _projects.length;
+      _projects = updated;
+      _selectedGitHubRepositories.clear();
+      _githubMessage = importedCount == 0
+          ? 'The selected repositories are already in your project list.'
+          : 'Imported $importedCount project${importedCount == 1 ? '' : 's'} from GitHub.';
+    });
+  }
+
+  Widget _githubProjectImporter() {
+    return SectionCard(
+      title: 'Import from GitHub',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Public repositories only. Forks are skipped.'),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('github-username'),
+            controller: _githubController,
+            enabled: !_isFetchingGitHub,
+            decoration: const InputDecoration(
+              labelText: 'GitHub username or profile URL',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) {
+              if (_githubError != null || _githubMessage != null) {
+                setState(() {
+                  _githubError = null;
+                  _githubMessage = null;
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+          FilledButton.tonal(
+            key: const ValueKey('fetch-github-projects'),
+            onPressed: _isFetchingGitHub ? null : _fetchGitHubProjects,
+            child: Text(
+              _isFetchingGitHub ? 'Fetching projects…' : 'Fetch projects',
+            ),
+          ),
+          if (_isFetchingGitHub) ...[
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+          ],
+          if (_githubError != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _githubError!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          if (_githubMessage != null) ...[
+            const SizedBox(height: 12),
+            Text(_githubMessage!),
+          ],
+          if (_githubRepositories.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ..._githubRepositories.map(
+              (repository) => CheckboxListTile(
+                key: ValueKey('github-repo-${repository.url}'),
+                contentPadding: EdgeInsets.zero,
+                value: _selectedGitHubRepositories.contains(repository.url),
+                title: Text(repository.name),
+                subtitle: Text(
+                  <String>[
+                    if (repository.description.isNotEmpty)
+                      repository.description,
+                    if (repository.language.isNotEmpty)
+                      'Language: ${repository.language}',
+                  ].join('\n'),
+                ),
+                onChanged: (selected) {
+                  setState(() {
+                    if (selected == true) {
+                      _selectedGitHubRepositories.add(repository.url);
+                    } else {
+                      _selectedGitHubRepositories.remove(repository.url);
+                    }
+                  });
+                },
+              ),
+            ),
+            FilledButton(
+              key: const ValueKey('import-github-projects'),
+              onPressed: _selectedGitHubRepositories.isEmpty
+                  ? null
+                  : _importGitHubProjects,
+              child: Text(
+                'Import selected (${_selectedGitHubRepositories.length})',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _editProject([UserProject? existing]) async {
@@ -830,6 +1008,7 @@ class _ProjectDialogState extends State<_ProjectDialog> {
                 title: _titleController.text.trim(),
                 desc: _descController.text.trim(),
                 link: _linkController.text.trim(),
+                source: widget.project?.source ?? '',
               ),
             );
           },
