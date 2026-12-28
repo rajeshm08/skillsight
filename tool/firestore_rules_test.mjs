@@ -46,6 +46,7 @@ test('result ownership, skill IDs, and HR visibility are enforced', async () => 
   const runId = randomUUID();
   const studentId = `rules-student-${runId}`;
   const hiddenStudentId = `rules-hidden-${runId}`;
+  const visibleNoResultsId = `rules-visible-empty-${runId}`;
   const hrId = `rules-hr-${runId}`;
 
   await environment.withSecurityRulesDisabled(async (context) => {
@@ -57,6 +58,10 @@ test('result ownership, skill IDs, and HR visibility are enforced', async () => 
     await setDoc(doc(db, 'users', hiddenStudentId), {
       role: 'student',
       hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', visibleNoResultsId), {
+      role: 'student',
+      hrVisible: true,
     });
     await setDoc(doc(db, 'users', hrId), { role: 'hr' });
     await setDoc(doc(db, 'testResults', `${hiddenStudentId}_python`), {
@@ -118,6 +123,22 @@ test('result ownership, skill IDs, and HR visibility are enforced', async () => 
   );
   await assertFails(
     getDoc(doc(hrDb, 'testResults', `${hiddenStudentId}_python`)),
+  );
+  await assertSucceeds(
+    getDocs(
+      query(collection(hrDb, 'testResults'), where('uid', 'in', [
+        studentId,
+        visibleNoResultsId,
+      ])),
+    ),
+  );
+  await assertFails(
+    getDocs(
+      query(
+        collection(hrDb, 'testResults'),
+        where('uid', 'in', [studentId, hiddenStudentId]),
+      ),
+    ),
   );
 });
 

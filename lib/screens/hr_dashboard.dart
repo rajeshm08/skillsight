@@ -3,6 +3,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import 'hr/batch_insights_page.dart';
 import 'hr/projects_page.dart';
 import 'hr/search_students_page.dart';
 import '../widgets/app_widgets.dart';
@@ -30,6 +31,11 @@ class _HrDashboardState extends State<HrDashboard> {
         icon: Icons.work_outline,
         selectedIcon: Icons.work,
       ),
+      AppDestination(
+        label: 'Batch Insights',
+        icon: Icons.insights_outlined,
+        selectedIcon: Icons.insights,
+      ),
     ];
     return AppShell(
       title: destinations[_selectedIndex].label,
@@ -39,9 +45,11 @@ class _HrDashboardState extends State<HrDashboard> {
         _selectedIndex = index;
       }),
       onSignOut: FirebaseAuth.instance.signOut,
-      child: _selectedIndex == 0
-          ? const SearchStudentsPage()
-          : const HrProjectsPage(),
+      child: switch (_selectedIndex) {
+        0 => const SearchStudentsPage(),
+        1 => const HrProjectsPage(),
+        _ => const BatchInsightsPage(),
+      },
     );
   }
 }
