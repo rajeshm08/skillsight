@@ -74,6 +74,35 @@ void main() {
       expect(map['hrVisible'], isTrue);
       expect(map['onboardingComplete'], isTrue);
     });
+
+    test('study guide progress round-trips by skill and topic', () {
+      final user = AppUser.fromMap(<String, dynamic>{
+        'studyGuideProgress': {
+          'Flutter_Dart': {
+            'Dart syntax and collections': {
+              'completedPractices': 2,
+              'lastScore': 80,
+              'recentQuestions': ['Question one', 'Question two'],
+            },
+          },
+        },
+      }, 'uid-1');
+
+      final progress = user
+          .studyGuideProgress['Flutter/Dart']!['Dart syntax and collections']!;
+      expect(progress.completedPractices, 2);
+      expect(progress.lastScore, 80);
+      expect(progress.recentQuestions, ['Question one', 'Question two']);
+      expect(user.toMap()['studyGuideProgress'], {
+        'Flutter_Dart': {
+          'Dart syntax and collections': {
+            'completedPractices': 2,
+            'lastScore': 80,
+            'recentQuestions': ['Question one', 'Question two'],
+          },
+        },
+      });
+    });
   });
 
   group('TestResult', () {

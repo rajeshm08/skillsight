@@ -1,20 +1,21 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:web/web.dart' hide Text;
+import 'package:web/web.dart' hide Text, Navigator;
 
+import '../../data/skills.dart';
 import '../../domain/career_data.dart';
 import '../../domain/career_matching.dart';
+import '../../domain/study_guide_practice.dart';
 import '../../models/app_user.dart';
 import '../../services/user_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
+import 'study_guide_practice_page.dart';
 
 class StudyGuidePage extends StatelessWidget {
-  const StudyGuidePage({
-    super.key,
-    required this.onTakeTest,
-  });
+  const StudyGuidePage({super.key, required this.onTakeTest});
 
   final VoidCallback onTakeTest;
 
@@ -34,44 +35,122 @@ class StudyGuidePage extends StatelessWidget {
         if (user == null) {
           return const PageEmpty(message: 'Your profile was not found.');
         }
-        final nextSkill = nextStudySkill(
-          user.verifiedSkills,
-          user.dreamRole,
-        );
-        final missing = studyGuideEntries
-            .where((entry) => !user.verifiedSkills.containsKey(entry.skill))
-            .toList()
-          ..sort((left, right) {
-            if (left.skill == nextSkill) {
-              return -1;
-            }
-            if (right.skill == nextSkill) {
-              return 1;
-            }
-            return 0;
-          });
+        final nextSkill = nextStudySkill(user.verifiedSkills, user.dreamRole);
 
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
             const PageHeader(
               title: 'Study Guide',
-              subtitle: 'A practical learning path for each skill you want to grow.',
+              subtitle: 'Short lessons and practice for every skill you want to grow.',
             ),
-            if (missing.isEmpty)
-              const EmptyState(message: 'No missing skills in the guide.')
-            else
-              ...missing.map(
-                (entry) => SectionCard(
+            const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Chip(
+                label: Text('Practice, does not affect verification'),
+              ),
+            ),
+            ...studyGuideEntries.map((entry) {
+              final topics = studyGuideTopicLessons[entry.skill]!;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: SectionCard(
                   title: entry.skill,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (entry.skill == nextSkill)
+                      if (entry.skill == nextSkill) ...[
                         const Chip(label: Text('Start here')),
-                      const SizedBox(height: 8),
-                      for (var i = 0; i < entry.learnInOrder.length; i++)
-                        Text('${i + 1}. ${entry.learnInOrder[i]}'),
+                        const SizedBox(height: 8),
+                      ],
+                      ...topics.map((topic) {
+                        final progress =
+                            user.studyGuideProgress[entry.skill]?[topic
+                                .title] ??
+                            const StudyGuideTopicProgress();
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    topic.title,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(topic.lesson),
+                                  const SizedBox(height: 8),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.background,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: SelectableText(
+                                      topic.example,
+                                      style: const TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              progress.completedPractices == 0
+                                                  ? 'Not practiced yet'
+                                                  : '${progress.completedPractices} practice${progress.completedPractices == 1 ? '' : 's'} · latest ${progress.lastScore}%',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color: AppColors.muted,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            LinearProgressIndicator(
+                                              value:
+                                                  progress.completedPractices ==
+                                                      0
+                                                  ? 0
+                                                  : progress.lastScore / 100,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      FilledButton.tonal(
+                                        key: ValueKey(
+                                          'study-practice-${skillKey(entry.skill)}-${topic.title}',
+                                        ),
+                                        onPressed: () => _openPractice(
+                                          context,
+                                          entry.skill,
+                                          topic,
+                                          progress,
+                                        ),
+                                        child: const Text('Practice'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
                       const SizedBox(height: 8),
                       Text('Practice project: ${entry.practiceProject}'),
                       const SizedBox(height: 12),
@@ -79,14 +158,13 @@ class StudyGuidePage extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          FilledButton.tonal(
-                            onPressed: () {
-                              window.open(entry.docsUrl, '_blank');
-                            },
+                          OutlinedButton(
+                            onPressed: () =>
+                                window.open(entry.docsUrl, '_blank'),
                             child: const Text('Official docs'),
                           ),
                           if (entry.testSkill != null)
-                            FilledButton(
+                            OutlinedButton(
                               onPressed: onTakeTest,
                               child: const Text('Take test'),
                             )
@@ -95,12 +173,38 @@ class StudyGuidePage extends StatelessWidget {
                         ],
                       ),
                     ],
-                    ),
+                  ),
                 ),
-              ),
+              );
+            }),
           ],
         );
       },
+    );
+  }
+
+  void _openPractice(
+    BuildContext context,
+    String skill,
+    StudyGuideTopic topic,
+    StudyGuideTopicProgress progress,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudyGuidePracticePage(
+          skill: skill,
+          topic: topic,
+          initialProgress: progress,
+          onCompleted: (updatedProgress) =>
+              UserService().updateProfile(<String, dynamic>{
+                'studyGuideProgress': <String, dynamic>{
+                  skillKey(skill): <String, dynamic>{
+                    topic.title: updatedProgress.toMap(),
+                  },
+                },
+              }),
+        ),
+      ),
     );
   }
 }

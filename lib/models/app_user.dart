@@ -24,6 +24,8 @@ class AppUser {
     required this.onboardingStep,
     required this.onboardingComplete,
     required this.weeklyPlans,
+    this.studyGuideProgress =
+        const <String, Map<String, StudyGuideTopicProgress>>{},
   });
 
   final String uid;
@@ -48,6 +50,7 @@ class AppUser {
   final int onboardingStep;
   final bool onboardingComplete;
   final Map<String, String> weeklyPlans;
+  final Map<String, Map<String, StudyGuideTopicProgress>> studyGuideProgress;
 
   List<String> get claimedSkills => skills.keys.toList();
 
@@ -59,6 +62,7 @@ class AppUser {
     final rawVerified = data['verifiedSkills'];
     final rawSkills = data['skills'];
     final rawWeeklyPlans = data['weeklyPlans'];
+    final rawStudyGuideProgress = data['studyGuideProgress'];
 
     return AppUser(
       uid: uid,
@@ -111,6 +115,22 @@ class AppUser {
                   MapEntry(key.toString(), value is String ? value : ''),
             )
           : <String, String>{},
+      studyGuideProgress: rawStudyGuideProgress is Map
+          ? rawStudyGuideProgress.map((skillKey, rawTopics) {
+              final skill = skillDisplayName(skillKey.toString());
+              final topics = rawTopics is Map
+                  ? rawTopics.map((topic, value) {
+                      final progress = value is Map
+                          ? StudyGuideTopicProgress.fromMap(
+                              Map<String, dynamic>.from(value),
+                            )
+                          : const StudyGuideTopicProgress();
+                      return MapEntry(topic.toString(), progress);
+                    })
+                  : <String, StudyGuideTopicProgress>{};
+              return MapEntry(skill, topics);
+            })
+          : <String, Map<String, StudyGuideTopicProgress>>{},
     );
   }
 
@@ -139,6 +159,13 @@ class AppUser {
       'onboardingStep': onboardingStep,
       'onboardingComplete': onboardingComplete,
       'weeklyPlans': weeklyPlans,
+      if (studyGuideProgress.isNotEmpty)
+        'studyGuideProgress': studyGuideProgress.map(
+          (skill, topics) => MapEntry(
+            skillKey(skill),
+            topics.map((topic, progress) => MapEntry(topic, progress.toMap())),
+          ),
+        ),
     };
   }
 
@@ -170,6 +197,39 @@ class AppUser {
         .where((item) => item.isNotEmpty)
         .toList();
   }
+}
+
+class StudyGuideTopicProgress {
+  const StudyGuideTopicProgress({
+    this.completedPractices = 0,
+    this.lastScore = 0,
+    this.recentQuestions = const <String>[],
+  });
+
+  final int completedPractices;
+  final int lastScore;
+  final List<String> recentQuestions;
+
+  factory StudyGuideTopicProgress.fromMap(Map<String, dynamic>? map) {
+    final data = map ?? <String, dynamic>{};
+    return StudyGuideTopicProgress(
+      completedPractices: _progressInt(data['completedPractices']),
+      lastScore: _progressInt(data['lastScore']).clamp(0, 100),
+      recentQuestions: data['recentQuestions'] is List
+          ? (data['recentQuestions'] as List).whereType<String>().toList()
+          : const <String>[],
+    );
+  }
+
+  Map<String, dynamic> toMap() => <String, dynamic>{
+    'completedPractices': completedPractices,
+    'lastScore': lastScore,
+    'recentQuestions': recentQuestions,
+  };
+
+  static int _progressInt(dynamic value) => value is num
+      ? value.round().clamp(0, 1000000)
+      : int.tryParse(value?.toString() ?? '')?.clamp(0, 1000000) ?? 0;
 }
 
 class UserProject {
