@@ -106,6 +106,27 @@ void main() {
   });
 
   group('TestResult', () {
+    test('failed case labels round trip and default for old attempts', () {
+      final attempt = CodeAttempt.fromMap(<String, dynamic>{
+        'code': 'solve',
+        'seconds': 12,
+        'passedCount': 1,
+        'errorText': '',
+        'failedCaseLabels': ['Negative numbers'],
+      });
+      final oldAttempt = CodeAttempt.fromMap(<String, dynamic>{
+        'code': 'solve',
+        'seconds': 12,
+        'passedCount': 1,
+        'errorText': '',
+      });
+
+      expect(attempt.failedCaseLabels, ['Negative numbers']);
+      expect(attempt.toMap()['failedCaseLabels'], ['Negative numbers']);
+      expect(oldAttempt.failedCaseLabels, isEmpty);
+      expect(oldAttempt.toMap().containsKey('failedCaseLabels'), isFalse);
+    });
+
     test('fromMap and toMap handle missing fields', () {
       final result = TestResult.fromMap(null, 'uid-1_javascript');
       final map = result.toMap();

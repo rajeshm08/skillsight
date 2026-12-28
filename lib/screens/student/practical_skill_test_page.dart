@@ -95,6 +95,23 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
     };
   }
 
+  String _checkLabel(PracticalSkillTask task, int index) {
+    return switch (task.kind) {
+      PracticalTaskKind.htmlCss when index < task.htmlChecks.length =>
+        task.htmlChecks[index].label,
+      PracticalTaskKind.sql => 'Query result',
+      PracticalTaskKind.python when index < task.pythonCases.length =>
+        task.pythonCases[index].label.isEmpty
+            ? 'Case ${index + 1}'
+            : task.pythonCases[index].label,
+      PracticalTaskKind.javascript when index < task.javascriptCases.length =>
+        task.javascriptCases[index].label.isEmpty
+            ? 'Case ${index + 1}'
+            : task.javascriptCases[index].label,
+      _ => 'Check ${index + 1}',
+    };
+  }
+
   void _loadTask() {
     _codeController.text = _draftCode[_taskIndex];
     _cssController.text = _draftCss[_taskIndex];
@@ -136,7 +153,7 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
         checks: List<PracticalCheckResult>.generate(
           _checkCount(_task),
           (index) => PracticalCheckResult(
-            label: 'Check ${index + 1}',
+            label: _checkLabel(_task, index),
             passed: false,
             expected: null,
             actual: null,
@@ -163,6 +180,10 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
           taskId: _task.id,
           testCount: result.checks.length,
           changeNote: _changeNoteController.text.trim(),
+          failedCaseLabels: result.checks
+              .where((check) => !check.passed)
+              .map((check) => check.label)
+              .toList(),
         ),
       );
     });

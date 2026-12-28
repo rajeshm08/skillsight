@@ -1,10 +1,15 @@
 enum PracticalTaskKind { htmlCss, sql, python, javascript }
 
 class PracticalTestCase {
-  const PracticalTestCase({required this.input, required this.expected});
+  const PracticalTestCase({
+    required this.input,
+    required this.expected,
+    this.label = '',
+  });
 
   final Map<String, dynamic> input;
   final dynamic expected;
+  final String label;
 }
 
 class HtmlCssCheck {
@@ -199,13 +204,19 @@ def normalize_names(names):
       entryPoint: 'normalize_names',
       pythonCases: [
         PracticalTestCase(
+          label: 'Whitespace and uppercase names',
           input: {
             'names': ['  ada ', 'GRACE'],
           },
           expected: ['Ada', 'Grace'],
         ),
-        PracticalTestCase(input: {'names': []}, expected: []),
         PracticalTestCase(
+          label: 'Empty names',
+          input: {'names': []},
+          expected: [],
+        ),
+        PracticalTestCase(
+          label: 'Single lowercase name',
           input: {
             'names': ['lin'],
           },
@@ -229,6 +240,7 @@ def count_by_status(records):
       entryPoint: 'count_by_status',
       pythonCases: [
         PracticalTestCase(
+          label: 'Mixed statuses',
           input: {
             'records': [
               {'status': 'open'},
@@ -238,8 +250,13 @@ def count_by_status(records):
           },
           expected: {'open': 2, 'closed': 1},
         ),
-        PracticalTestCase(input: {'records': []}, expected: {}),
         PracticalTestCase(
+          label: 'Empty records',
+          input: {'records': []},
+          expected: {},
+        ),
+        PracticalTestCase(
+          label: 'Single record',
           input: {
             'records': [
               {'status': 'new'},
@@ -264,6 +281,7 @@ function solve(input) {
 ''',
   javascriptCases: [
     PracticalTestCase(
+      label: 'Active and inactive jobs',
       input: {
         'jobs': [
           {'id': 1, 'active': true},
@@ -274,8 +292,13 @@ function solve(input) {
         {'id': 1, 'active': true},
       ],
     ),
-    PracticalTestCase(input: {'jobs': []}, expected: []),
     PracticalTestCase(
+      label: 'Empty job list',
+      input: {'jobs': []},
+      expected: [],
+    ),
+    PracticalTestCase(
+      label: 'All jobs inactive',
       input: {
         'jobs': [
           {'id': 3, 'active': false},

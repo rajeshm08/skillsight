@@ -33,12 +33,14 @@ class _Attempt {
     required this.seconds,
     required this.passedCount,
     required this.errorText,
+    required this.failedCaseLabels,
   });
 
   final String code;
   final int seconds;
   final int passedCount;
   final String errorText;
+  final List<String> failedCaseLabels;
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
@@ -46,6 +48,7 @@ class _Attempt {
       'seconds': seconds,
       'passedCount': passedCount,
       'errorText': errorText,
+      'failedCaseLabels': failedCaseLabels,
     };
   }
 }
@@ -159,6 +162,10 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
             seconds: DateTime.now().difference(_startedAt).inSeconds,
             passedCount: passedCount,
             errorText: errorText,
+            failedCaseLabels: results.indexed
+                .where((entry) => !entry.$2.passed)
+                .map((entry) => javascriptTestCases[entry.$1].label)
+                .toList(),
           ),
         );
       });

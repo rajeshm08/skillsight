@@ -14,10 +14,12 @@ class CodingTestCase {
   const CodingTestCase({
     required this.input,
     required this.expected,
+    this.label = '',
   });
 
   final dynamic input;
   final dynamic expected;
+  final String label;
 }
 
 class McqSkillTest {
@@ -322,10 +324,14 @@ function solve(input) {
 ''';
 
 const javascriptTestCases = <CodingTestCase>[
-  CodingTestCase(input: [], expected: null),
-  CodingTestCase(input: [5], expected: null),
-  CodingTestCase(input: [5, 5], expected: null),
-  CodingTestCase(input: [5, 4, 3], expected: 4),
-  CodingTestCase(input: [-1, -5, -2], expected: -2),
-  CodingTestCase(input: [10, 9, 10, 8], expected: 9),
+  CodingTestCase(input: [], expected: null, label: 'Empty input'),
+  CodingTestCase(input: [5], expected: null, label: 'Single value'),
+  CodingTestCase(input: [5, 5], expected: null, label: 'Duplicate values'),
+  CodingTestCase(input: [5, 4, 3], expected: 4, label: 'Ordered values'),
+  CodingTestCase(input: [-1, -5, -2], expected: -2, label: 'Negative numbers'),
+  CodingTestCase(
+    input: [10, 9, 10, 8],
+    expected: 9,
+    label: 'Duplicate maximum',
+  ),
 ];

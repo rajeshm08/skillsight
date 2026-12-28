@@ -33,6 +33,7 @@ class CodeAttempt {
     this.taskId = '',
     this.testCount,
     this.changeNote = '',
+    this.failedCaseLabels = const <String>[],
   });
 
   final String code;
@@ -42,6 +43,7 @@ class CodeAttempt {
   final String taskId;
   final int? testCount;
   final String changeNote;
+  final List<String> failedCaseLabels;
 
   factory CodeAttempt.fromMap(Map<String, dynamic>? map) {
     final data = map ?? <String, dynamic>{};
@@ -57,6 +59,7 @@ class CodeAttempt {
       changeNote: data['changeNote'] is String
           ? data['changeNote'] as String
           : '',
+      failedCaseLabels: parseStringList(data['failedCaseLabels']),
     );
   }
 
@@ -69,6 +72,7 @@ class CodeAttempt {
       if (taskId.isNotEmpty) 'taskId': taskId,
       if (testCount != null) 'testCount': testCount,
       if (changeNote.isNotEmpty) 'changeNote': changeNote,
+      if (failedCaseLabels.isNotEmpty) 'failedCaseLabels': failedCaseLabels,
     };
   }
 }

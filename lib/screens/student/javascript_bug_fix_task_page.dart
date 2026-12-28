@@ -75,7 +75,9 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
         checks: List<PracticalCheckResult>.generate(
           javascriptBugFixTask.javascriptCases.length,
           (index) => PracticalCheckResult(
-            label: 'Case ${index + 1}',
+            label: javascriptBugFixTask.javascriptCases[index].label.isEmpty
+                ? 'Case ${index + 1}'
+                : javascriptBugFixTask.javascriptCases[index].label,
             passed: false,
             expected: null,
             actual: null,
@@ -101,6 +103,10 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
           taskId: javascriptBugFixTask.id,
           testCount: result.checks.length,
           changeNote: changeNote,
+          failedCaseLabels: result.checks
+              .where((check) => !check.passed)
+              .map((check) => check.label)
+              .toList(),
         ),
       );
     });

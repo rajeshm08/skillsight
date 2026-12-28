@@ -69,7 +69,7 @@ class PracticalRunner {
       checks: results.indexed
           .map(
             (entry) => PracticalCheckResult(
-              label: 'Case ${entry.$1 + 1}',
+              label: _caseLabel(task, entry.$1),
               passed: entry.$2.passed,
               expected: entry.$2.expected,
               actual: entry.$2.actual,
@@ -377,10 +377,15 @@ json.dumps({"checks": checks}, allow_nan=False)
     final rawChecks = response['checks'];
     if (rawChecks is List) {
       return PracticalRunResult(
-        checks: rawChecks.whereType<Map>().map((rawCheck) {
+        checks: rawChecks.whereType<Map>().indexed.map((entry) {
+          final rawCheck = entry.$2;
           final check = Map<String, dynamic>.from(rawCheck);
           return PracticalCheckResult(
-            label: check['label']?.toString() ?? 'Check',
+            label: _caseLabel(
+              task,
+              entry.$1,
+              fallback: check['label']?.toString() ?? 'Check',
+            ),
             passed: check['passed'] == true,
             expected: check['expected'],
             actual: check['actual'],
@@ -406,7 +411,7 @@ json.dumps({"checks": checks}, allow_nan=False)
         (index) => PracticalCheckResult(
           label: switch (task.kind) {
             PracticalTaskKind.sql => 'Query result',
-            _ => 'Case ${index + 1}',
+            _ => _caseLabel(task, index),
           },
           passed: false,
           expected: null,
@@ -415,5 +420,24 @@ json.dumps({"checks": checks}, allow_nan=False)
         ),
       ),
     );
+  }
+
+  String _caseLabel(
+    PracticalSkillTask task,
+    int index, {
+    String fallback = '',
+  }) {
+    final label = switch (task.kind) {
+      PracticalTaskKind.python when index < task.pythonCases.length =>
+        task.pythonCases[index].label,
+      PracticalTaskKind.javascript when index < task.javascriptCases.length =>
+        task.javascriptCases[index].label,
+      _ => '',
+    };
+    return label.isNotEmpty
+        ? label
+        : fallback.isNotEmpty
+        ? fallback
+        : 'Case ${index + 1}';
   }
 }

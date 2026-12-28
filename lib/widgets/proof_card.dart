@@ -3,6 +3,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../domain/proof_card_insights.dart';
 import '../models/test_evidence.dart';
 import '../screens/shared/replay_screen.dart';
 import '../services/ai_service.dart';
@@ -59,7 +60,11 @@ class _ProofCardState extends State<ProofCard> {
     });
     try {
       final lines = await AiService().summarizeJourney(
-        widget.result.attempts.map((attempt) => attempt.toMap()).toList(),
+        widget.result.attempts.map((attempt) {
+          final data = attempt.toMap();
+          data.remove('failedCaseLabels');
+          return data;
+        }).toList(),
       );
       if (!mounted) {
         return;
@@ -95,6 +100,10 @@ class _ProofCardState extends State<ProofCard> {
   @override
   Widget build(BuildContext context) {
     final result = widget.result;
+    final insights = buildProofCardInsights(
+      result.attempts,
+      testCount: result.testCount,
+    );
     final totalTime = result.attempts.fold<int>(
       0,
       (total, attempt) => total + attempt.seconds,
@@ -275,6 +284,46 @@ class _ProofCardState extends State<ProofCard> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
+            const SizedBox(height: 16),
+            Text('Insights', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var index = 0; index < insights.length; index++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: index == insights.length - 1 ? 0 : 8,
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Icon(
+                              Icons.circle,
+                              size: 6,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(insights[index])),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
