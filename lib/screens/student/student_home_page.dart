@@ -85,219 +85,374 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 return bMatch.compareTo(aMatch);
               });
         final topJobs = matchedJobs.take(5).toList();
+        final completion = profileCompletionPercent(user);
 
-        return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            PageHeader(
-              title: 'Welcome, ${user.name.isEmpty ? 'Student' : user.name}',
-              subtitle: 'A clear view of your skills and next career steps.',
-            ),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final tileWidth = constraints.maxWidth >= 760
-                    ? (constraints.maxWidth - 32) / 3
-                    : constraints.maxWidth >= 330
-                    ? (constraints.maxWidth - 16) / 2
-                    : constraints.maxWidth;
-                return Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  children: [
-                    SizedBox(
-                      width: tileWidth,
-                      child: SectionCard(
-                        title: 'Profile completion',
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 600;
+            final verifiedSection = _buildVerifiedSkills(context, verified);
+            final areasSection = _buildStrengthAreas(context, strong, weak);
+            final learnNextSection = _buildLearnNext(context, nextSkill);
+            final strengthSection = StrengthDiscoveryCard(
+              onStartTest: widget.onStartStarterTest,
+            );
+            final jobsSection = _buildTopJobs(context, topJobs);
+            final dashboard = constraints.maxWidth >= 1000
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 7,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            LinearProgressIndicator(
-                              value: profileCompletionPercent(user) / 100,
-                            ),
-                            const SizedBox(height: 8),
-                            Text('${profileCompletionPercent(user)}% complete'),
+                            verifiedSection,
+                            const SizedBox(height: 24),
+                            areasSection,
+                            const SizedBox(height: 24),
+                            jobsSection,
                           ],
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: tileWidth,
-                      child: _SummaryTile(
-                        label: 'Verified skills',
-                        value: '${verified.length}',
-                        icon: Icons.verified_outlined,
-                      ),
-                    ),
-                    SizedBox(
-                      width: tileWidth,
-                      child: _SummaryTile(
-                        label: 'Open jobs',
-                        value: '${jobs.length}',
-                        icon: Icons.work_outline,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            StrengthDiscoveryCard(onStartTest: widget.onStartStarterTest),
-            const SizedBox(height: 24),
-            Text(
-              'Verified skills',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            if (verified.isEmpty)
-              const EmptyState(
-                message: 'Take a test to verify your first skill.',
-                icon: Icons.workspace_premium_outlined,
-              )
-            else
-              SectionCard(
-                child: Column(
-                  children: verified
-                      .map(
-                        (skill) => Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: SkillMeter(
-                            label:
-                                '${skill.skill} · ${skill.method == 'practical' ? 'Verified (practical)' : 'Verified (MCQ)'}',
-                            score: skill.score,
-                          ),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            learnNextSection,
+                            const SizedBox(height: 24),
+                            strengthSection,
+                          ],
                         ),
-                      )
-                      .toList(),
-                ),
-              ),
-            const SizedBox(height: 24),
-            Text(
-              'Strong and weak areas',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      verifiedSection,
+                      const SizedBox(height: 24),
+                      areasSection,
+                      const SizedBox(height: 24),
+                      learnNextSection,
+                      const SizedBox(height: 24),
+                      strengthSection,
+                      const SizedBox(height: 24),
+                      jobsSection,
+                    ],
+                  );
+
+            return ListView(
+              padding: EdgeInsets.all(compact ? 16 : 24),
               children: [
-                SizedBox(
-                  width: 300,
-                  child: SectionCard(
-                    title: 'Strong',
-                    child: Wrap(
-                      spacing: 8,
-                      children: strong
-                          .map(
-                            (skill) => SkillBadge(
-                              label: skill.skill,
-                              score: skill.score,
-                              level: skill.level,
-                              method: skill.method,
-                            ),
-                          )
-                          .toList(),
-                    ),
+                _buildHero(context, user, completion),
+                const SizedBox(height: 16),
+                _buildStats(context, completion, verified.length, jobs.length),
+                const SizedBox(height: 24),
+                dashboard,
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildHero(BuildContext context, AppUser user, int completion) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F3D3A),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x16000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(24),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome, ${user.name.isEmpty ? 'Student' : user.name}',
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'A clear view of your skills and next career steps.',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Color(0xCCFFFFFF)),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 76,
+            height: 76,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: completion / 100,
+                    strokeWidth: 7,
+                    backgroundColor: const Color(0x55FFFFFF),
+                    color: Colors.white,
                   ),
                 ),
-                SizedBox(
-                  width: 300,
-                  child: SectionCard(
-                    title: 'Needs practice',
-                    child: Wrap(
-                      spacing: 8,
-                      children: weak
-                          .map(
-                            (skill) => SkillBadge(
-                              label: skill.skill,
-                              score: skill.score,
-                              level: skill.level,
-                              method: skill.method,
-                            ),
-                          )
-                          .toList(),
-                    ),
+                Text(
+                  '$completion%',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            SectionCard(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Chip(label: Text('LEARN NEXT')),
-                  Text(
-                    nextSkill,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Build this skill one step at a time with an official guide and a focused project.',
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: widget.onLearnNext,
-                    icon: const Icon(Icons.arrow_forward),
-                    label: const Text('Open study guide'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            PageHeader(
-              title: 'Top matching jobs',
-              trailing: TextButton(
-                onPressed: widget.onOpenJobs,
-                child: const Text('View all jobs'),
-              ),
-            ),
-            if (topJobs.isEmpty)
-              const EmptyState(
-                message: 'No open demo jobs are available.',
-                icon: Icons.work_outline,
-              )
-            else
-              ...topJobs.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: SectionCard(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.job.title,
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${item.job.company} · ${item.job.location}',
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                item.match == null
-                                    ? 'Skills not listed'
-                                    : '${item.match}% skill match',
-                                style: const TextStyle(color: AppColors.muted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        MatchRing(percent: item.match, size: 60),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStats(
+    BuildContext context,
+    int completion,
+    int verifiedCount,
+    int openJobs,
+  ) {
+    final tiles = [
+      _SummaryTile(
+        label: 'Profile',
+        value: '$completion%',
+        detail: 'complete',
+        icon: Icons.person_outline,
+      ),
+      _SummaryTile(
+        label: 'Verified skills',
+        value: '$verifiedCount',
+        icon: Icons.verified_outlined,
+      ),
+      _SummaryTile(
+        label: 'Open jobs',
+        value: '$openJobs',
+        icon: Icons.work_outline,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 600) {
+          return Column(
+            children: [
+              for (var index = 0; index < tiles.length; index++) ...[
+                if (index > 0) const SizedBox(height: 8),
+                tiles[index],
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (var index = 0; index < tiles.length; index++) ...[
+              if (index > 0) const SizedBox(width: 16),
+              Expanded(child: tiles[index]),
+            ],
           ],
         );
       },
     );
+  }
+
+  Widget _buildVerifiedSkills(
+    BuildContext context,
+    List<VerifiedSkill> verified,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading(context, 'Verified skills'),
+        const SizedBox(height: 16),
+        _HomePanel(
+          child: verified.isEmpty
+              ? const EmptyState(
+                  message: 'Take a test to verify your first skill.',
+                  icon: Icons.workspace_premium_outlined,
+                )
+              : Column(
+                  children: [
+                    for (var index = 0; index < verified.length; index++)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          bottom: index == verified.length - 1 ? 0 : 16,
+                        ),
+                        child: SkillMeter(
+                          label:
+                              '${verified[index].skill} · ${verified[index].method == 'practical' ? 'Verified (practical)' : 'Verified (MCQ)'}',
+                          score: verified[index].score,
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStrengthAreas(
+    BuildContext context,
+    List<VerifiedSkill> strong,
+    List<VerifiedSkill> weak,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeading(context, 'Strong and weak areas'),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final strongCard = _buildAreaCard(
+              context,
+              title: 'Strong',
+              skills: strong,
+              emptyMessage: 'No strong skills yet. Keep building your scores.',
+            );
+            final practiceCard = _buildAreaCard(
+              context,
+              title: 'Needs practice',
+              skills: weak,
+              emptyMessage:
+                  'Nothing needs practice right now. Keep your skills fresh.',
+            );
+            if (constraints.maxWidth < 680) {
+              return Column(
+                children: [
+                  strongCard,
+                  const SizedBox(height: 16),
+                  practiceCard,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: strongCard),
+                const SizedBox(width: 16),
+                Expanded(child: practiceCard),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAreaCard(
+    BuildContext context, {
+    required String title,
+    required List<VerifiedSkill> skills,
+    required String emptyMessage,
+  }) {
+    return _HomePanel(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 16),
+          if (skills.isEmpty)
+            Text(
+              emptyMessage,
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.muted),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final skill in skills)
+                  SkillBadge(
+                    label: skill.skill,
+                    score: skill.score,
+                    level: skill.level,
+                    method: skill.method,
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLearnNext(BuildContext context, String nextSkill) {
+    return _HomePanel(
+      color: const Color(0xFFF0F9F8),
+      borderColor: AppColors.primary.withValues(alpha: 0.28),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Chip(label: Text('LEARN NEXT')),
+          const SizedBox(height: 16),
+          Text(nextSkill, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          const Text(
+            'Build this skill one step at a time with an official guide and a focused project.',
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: widget.onLearnNext,
+            icon: const Icon(Icons.arrow_forward),
+            label: const Text('Open study guide'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopJobs(
+    BuildContext context,
+    List<({DemoJob job, int? match})> topJobs,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: _sectionHeading(context, 'Top matching jobs')),
+            TextButton(
+              onPressed: widget.onOpenJobs,
+              child: const Text('View all jobs'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (topJobs.isEmpty)
+          const EmptyState(
+            message: 'No open demo jobs are available.',
+            icon: Icons.work_outline,
+          )
+        else
+          for (var index = 0; index < topJobs.length; index++) ...[
+            if (index > 0) const SizedBox(height: 16),
+            _HomeJobCard(item: topJobs[index]),
+          ],
+      ],
+    );
+  }
+
+  Widget _sectionHeading(BuildContext context, String title) {
+    return Text(title, style: Theme.of(context).textTheme.titleLarge);
   }
 }
 
@@ -306,23 +461,162 @@ class _SummaryTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
+    this.detail,
   });
 
   final String label;
   final String value;
   final IconData icon;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: AppColors.primary),
-          const SizedBox(height: 12),
-          Text(value, style: Theme.of(context).textTheme.headlineSmall),
-          Text(label, style: Theme.of(context).textTheme.bodySmall),
-        ],
+    return SizedBox(
+      height: 104,
+      child: _HomePanel(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.primary, size: 24),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(value, style: Theme.of(context).textTheme.headlineSmall),
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.muted),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (detail != null)
+                    Text(
+                      detail!,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomePanel extends StatelessWidget {
+  const _HomePanel({
+    required this.child,
+    this.padding = const EdgeInsets.all(24),
+    this.color = AppColors.surface,
+    this.borderColor = AppColors.border,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: color,
+      surfaceTintColor: Colors.transparent,
+      elevation: 1,
+      shadowColor: const Color(0x12000000),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: borderColor),
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+class _HomeJobCard extends StatefulWidget {
+  const _HomeJobCard({required this.item});
+
+  final ({DemoJob job, int? match}) item;
+
+  @override
+  State<_HomeJobCard> createState() => _HomeJobCardState();
+}
+
+class _HomeJobCardState extends State<_HomeJobCard> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final job = widget.item.job;
+    final companyInitial = job.company.trim().isEmpty
+        ? '?'
+        : job.company.trim().substring(0, 1).toUpperCase();
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: const Border.fromBorderSide(
+            BorderSide(color: AppColors.border),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF111827)
+                  .withValues(alpha: _hovered ? 0.09 : 0.035),
+              blurRadius: _hovered ? 16 : 8,
+              offset: Offset(0, _hovered ? 5 : 2),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: AppColors.primary.withValues(alpha: 0.10),
+                child: Text(
+                  companyInitial,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      job.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text('${job.company} · ${job.location}'),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.item.match == null
+                          ? 'Skills not listed'
+                          : '${widget.item.match}% skill match',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              MatchRing(percent: widget.item.match, size: 56),
+            ],
+          ),
+        ),
       ),
     );
   }

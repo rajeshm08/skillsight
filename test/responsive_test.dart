@@ -149,6 +149,37 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('student home in app shell fits at ${width.toInt()}px', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.theme,
+          home: AppShell(
+            title: 'SkillSight AI',
+            destinations: _destinations,
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+            onSignOut: () async {},
+            child: StudentHomePage(
+              user: _responsiveUser,
+              onOpenJobs: () {},
+              onLearnNext: () {},
+              onStartStarterTest: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('job card fits at ${width.toInt()}px', (tester) async {
       tester.view.physicalSize = Size(width, 900);
       tester.view.devicePixelRatio = 1;

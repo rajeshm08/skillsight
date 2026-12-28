@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/strength_discovery.dart';
-import 'app_widgets.dart';
+import '../theme/app_theme.dart';
 
 class StrengthDiscoveryCard extends StatefulWidget {
   const StrengthDiscoveryCard({super.key, required this.onStartTest});
@@ -32,58 +32,73 @@ class _StrengthDiscoveryCardState extends State<StrengthDiscoveryCard> {
   @override
   Widget build(BuildContext context) {
     final scores = _scores;
-    return SectionCard(
-      title: 'Discover My Strength',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Chip(label: Text('Suggestion, not a certificate')),
-          const SizedBox(height: 8),
-          if (scores == null) ...[
-            const Text(
-              'Try 12 short puzzles across Logic, Design, Data, Communication, and Building. Your results are scored on this device.',
+    return Card(
+      color: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 1,
+      shadowColor: const Color(0x12000000),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Discover My Strength',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              key: const ValueKey('start-strength-discovery'),
-              onPressed: _startPuzzles,
-              child: const Text('Try the puzzles'),
-            ),
-          ] else ...[
-            const Text('Your top areas and why:'),
+            const SizedBox(height: 16),
+            const Chip(label: Text('Suggestion, not a certificate')),
             const SizedBox(height: 8),
-            ...scores
-                .take(2)
-                .map(
-                  (score) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${score.area.label} · ${score.correct}/${score.total} correct',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        Text(score.area.reason),
-                        const SizedBox(height: 6),
-                        OutlinedButton(
-                          key: ValueKey('starter-test-${score.area.label}'),
-                          onPressed: () =>
-                              widget.onStartTest(score.area.starterSkill),
-                          child: Text(
-                            'Try ${score.area.starterSkill} starter test',
+            if (scores == null) ...[
+              const Text(
+                'Try 12 short puzzles across Logic, Design, Data, Communication, and Building. Your results are scored on this device.',
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                key: const ValueKey('start-strength-discovery'),
+                onPressed: _startPuzzles,
+                child: const Text('Try the puzzles'),
+              ),
+            ] else ...[
+              const Text('Your top areas and why:'),
+              const SizedBox(height: 8),
+              ...scores
+                  .take(2)
+                  .map(
+                    (score) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${score.area.label} · ${score.correct}/${score.total} correct',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                      ],
+                          Text(score.area.reason),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            key: ValueKey('starter-test-${score.area.label}'),
+                            onPressed: () =>
+                                widget.onStartTest(score.area.starterSkill),
+                            child: Text(
+                              'Try ${score.area.starterSkill} starter test',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            TextButton(
-              onPressed: _startPuzzles,
-              child: const Text('Try the puzzles again'),
-            ),
+              TextButton(
+                onPressed: _startPuzzles,
+                child: const Text('Try the puzzles again'),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
