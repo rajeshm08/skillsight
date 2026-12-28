@@ -353,11 +353,42 @@ class _DemoJobCard extends StatelessWidget {
       matchLabel: skillTab ? 'skill match' : 'interest match',
       onApply: () {
         if (job.isDemo) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'This is a demo listing. The apply URL is not opened.',
+          final isRemote = job.location.trim().toLowerCase() == 'remote';
+          final linkedInUrl = Uri.https(
+            'www.linkedin.com',
+            '/jobs/search/',
+            <String, String>{
+              'keywords': isRemote ? '${job.title} remote' : job.title,
+              'location': isRemote ? 'India' : job.location,
+            },
+          );
+          final googleUrl = Uri.https(
+            'www.google.com',
+            '/search',
+            <String, String>{'q': '${job.title} ${job.location} apply'},
+          );
+          showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              content: const Text(
+                'Demo listing. See real openings for this role:',
               ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    window.open(linkedInUrl.toString(), '_blank');
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('LinkedIn'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    window.open(googleUrl.toString(), '_blank');
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('Google'),
+                ),
+              ],
             ),
           );
         } else {
