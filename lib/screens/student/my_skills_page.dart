@@ -7,6 +7,7 @@ import '../../data/skills.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
 import '../../widgets/proof_card.dart';
 import '../../widgets/page_state.dart';
@@ -150,6 +151,8 @@ class MySkillsPage extends StatelessWidget {
           ),
         const SizedBox(height: 16),
         GrowthTimeline(uid: user.uid),
+        const SizedBox(height: 16),
+        BeyondCodingSection(uid: user.uid, canPractice: true),
         const SizedBox(height: 28),
         Text('Self-claimed', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),

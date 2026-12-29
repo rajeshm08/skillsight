@@ -10,6 +10,7 @@ import '../../domain/test_logic.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/project_viva_badges.dart';
@@ -383,6 +384,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             uid: widget.student.uid,
             projects: widget.student.projects,
           ),
+          BeyondCodingSection(uid: widget.student.uid, canPractice: false),
           const SizedBox(height: 16),
           if (widget.student.verifiedSkills.isEmpty)
             const EmptyState(message: 'No verified skills or Proof Cards yet.')

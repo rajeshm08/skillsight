@@ -302,6 +302,78 @@ test('Project Viva results contain only scores and are visible to opted-in HR', 
   await assertFails(deleteDoc(vivaRef));
 });
 
+test('Beyond Coding results are separate, owner-managed area scores', async () => {
+  const runId = randomUUID();
+  const studentId = `beyond-student-${runId}`;
+  const hiddenStudentId = `beyond-hidden-${runId}`;
+  const otherStudentId = `beyond-other-${runId}`;
+  const hrId = `beyond-hr-${runId}`;
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', otherStudentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const hiddenDb = environment.authenticatedContext(hiddenStudentId).firestore();
+  const otherDb = environment.authenticatedContext(otherStudentId).firestore();
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const resultRef = doc(
+    studentDb,
+    'beyondCoding',
+    studentId,
+    'results',
+    'design',
+  );
+
+  await assertSucceeds(
+    setDoc(resultRef, {
+      area: 'design',
+      score: 80,
+      date: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(
+    setDoc(resultRef, {
+      area: 'design',
+      score: 60,
+      date: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(getDoc(resultRef));
+  await assertSucceeds(
+    getDocs(collection(hrDb, 'beyondCoding', studentId, 'results')),
+  );
+  await assertFails(
+    getDocs(collection(hrDb, 'beyondCoding', hiddenStudentId, 'results')),
+  );
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'beyondCoding', studentId, 'results', 'data'),
+      { area: 'data', score: 80, date: serverTimestamp() },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(studentDb, 'beyondCoding', studentId, 'results', 'design'),
+      { area: 'communication', score: 80, date: serverTimestamp() },
+    ),
+  );
+  await assertFails(deleteDoc(resultRef));
+});
+
 test('project posts and interest are restricted to HR and visible students', async () => {
   const runId = randomUUID();
   const hrId = `projects-hr-${runId}`;

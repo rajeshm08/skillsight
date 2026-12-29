@@ -117,6 +117,49 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /beyondCoding/{uid}/results/{areaId} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (
+              isHr()
+              && get(
+                /databases/$(database)/documents/users/$(uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create: if isStudent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['area', 'score', 'date'])
+          && request.resource.data.keys().hasAll(['area', 'score', 'date'])
+          && request.resource.data.area in [
+            'design',
+            'data',
+            'communication'
+          ]
+          && areaId == request.resource.data.area
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 100
+          && request.resource.data.date == request.time;
+
+      allow update: if isStudent()
+          && request.auth.uid == uid
+          && resource.data.area == areaId
+          && request.resource.data.area == areaId
+          && request.resource.data.keys().hasOnly(['area', 'score', 'date'])
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['score', 'date'])
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 100
+          && request.resource.data.date == request.time;
+
+      allow delete: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (
