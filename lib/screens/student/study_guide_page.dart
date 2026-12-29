@@ -163,7 +163,7 @@ class StudyGuidePage extends StatelessWidget {
                                 window.open(entry.docsUrl, '_blank'),
                             child: const Text('Official docs'),
                           ),
-                          if (entry.testSkill != null)
+                          if (hasSkillTest(entry.skill))
                             OutlinedButton(
                               onPressed: onTakeTest,
                               child: const Text('Take test'),

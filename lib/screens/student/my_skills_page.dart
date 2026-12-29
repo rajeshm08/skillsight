@@ -170,10 +170,13 @@ class MySkillsPage extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   SkillBadge(label: skill, selfClaimed: true),
-                  FilledButton(
-                    onPressed: onTakeTest,
-                    child: const Text('Take test'),
-                  ),
+                  if (hasSkillTest(skill))
+                    FilledButton(
+                      onPressed: onTakeTest,
+                      child: const Text('Take test'),
+                    )
+                  else
+                    const Chip(label: Text('Test coming soon')),
                 ],
               ),
             ),

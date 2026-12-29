@@ -12,6 +12,16 @@ const masterSkills = <String>[
   'Figma',
 ];
 
+const skillsWithTests = <String>{
+  'JavaScript',
+  'HTML & CSS',
+  'Python',
+  'Flutter/Dart',
+  'SQL',
+};
+
+bool hasSkillTest(String skill) => skillsWithTests.contains(skill);
+
 const skillLevels = <String>[
   'Beginner',
   'Intermediate',

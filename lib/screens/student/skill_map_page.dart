@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../../data/seed.dart';
+import '../../data/skills.dart';
 import '../../models/app_user.dart';
 import '../../services/user_service.dart';
 import '../../widgets/app_widgets.dart';
@@ -127,8 +127,7 @@ class _SkillMapPageState extends State<SkillMapPage> {
               final score = verifiedSkill?.score;
               final verified =
                   score != null && score >= requirement.minimum;
-              final testAvailable = requirement.skill == 'JavaScript' ||
-                  mcqSkillTests.any((test) => test.skill == requirement.skill);
+              final testAvailable = hasSkillTest(requirement.skill);
               return SectionCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
