@@ -14,6 +14,7 @@ import '../../widgets/achievement_proof_section.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/project_viva_badges.dart';
 import 'project_viva_page.dart';
+import 'resume_builder_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.user});
@@ -270,6 +271,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Edit profile'),
                 ),
+                OutlinedButton.icon(
+                  onPressed: _openResumeBuilder,
+                  icon: const Icon(Icons.description_outlined),
+                  label: const Text('Build resume'),
+                ),
               ],
             ),
           ),
@@ -409,6 +415,15 @@ class _ProfilePageState extends State<ProfilePage> {
           subtitle:
               'Step ${_step + 1} of ${_stepTitles.length} · ${_stepTitles[_step]}',
         ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: _openResumeBuilder,
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Build resume'),
+          ),
+        ),
+        const SizedBox(height: 16),
         LinearProgressIndicator(value: (_step + 1) / _stepTitles.length),
         const SizedBox(height: 16),
         Form(key: _formKey, child: _buildStep()),
@@ -946,6 +961,14 @@ class _ProfilePageState extends State<ProfilePage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ProjectVivaPage(project: project),
+      ),
+    );
+  }
+
+  void _openResumeBuilder() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ResumeBuilderPage(user: widget.user),
       ),
     );
   }
