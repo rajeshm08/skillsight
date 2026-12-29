@@ -270,6 +270,145 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    function validPublicInsightLine(line) {
+      return line is string
+          && line.size() <= 240
+          && (
+            line.matches('^Solved in [0-9]+ attempts?, [0-9]+ min\\.$')
+            || line.matches(
+              '^Reached [0-9]+(/[0-9]+)? tests? after [0-9]+ attempts?\\.$'
+            )
+            || line.matches('^Not enough saved runs for insights yet\\.$')
+            || line.matches('^More insights need at least two runs\\.$')
+            || line.matches(
+              '^Errors: Fixed a (indentation|zero-division|reference|'
+                  + 'assertion|operational|syntax|type|name|value|key|index|'
+                  + 'range|import) error in (the next run|a later run)\\.$'
+            )
+            || line.matches(
+              '^Where stuck: every run increased passed tests\\.$'
+            )
+            || line.matches(
+              '^Where stuck: no increase for [0-9]+ runs, '
+                  + '[0-9]+( min|s)\\.$'
+            )
+            || line.matches(
+              '^Next to improve: (no saved tests remain failing|'
+                  + 'get more saved tests passing|'
+                  + 'a failing test case remains)\\.$'
+            )
+            || line.matches(
+              '^Next to improve: resolve the current '
+                  + '(indentation|zero-division|reference|assertion|'
+                  + 'operational|syntax|type|name|value|key|index|range|'
+                  + 'import) error\\.$'
+            )
+            || line.matches(
+              '^Next to improve: pass more tests \\([0-9]+/[0-9]+\\)\\.$'
+            )
+          );
+    }
+
+    function validPublicProofFields(data) {
+      return data.keys().hasOnly([
+            'name',
+            'skill',
+            'score',
+            'level',
+            'insights',
+            'method',
+            'testDate',
+            'proctoringMode',
+            'proctorWarnings'
+          ])
+          && data.keys().hasAll([
+            'name',
+            'skill',
+            'score',
+            'level',
+            'insights'
+          ])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 100
+          && data.skill is string
+          && data.skill.size() > 0
+          && data.skill.size() <= 80
+          && data.score is int
+          && data.score >= 0
+          && data.score <= 100
+          && data.level is string
+          && data.level.size() > 0
+          && data.level.size() <= 30
+          && (
+            !('method' in data)
+            || data.method in ['practical', 'mcq']
+          )
+          && (
+            !('testDate' in data)
+            || data.testDate is timestamp
+          )
+          && (
+            !('proctoringMode' in data)
+            || data.proctoringMode in ['camera_and_tab', 'tab_only']
+          )
+          && (
+            !('proctorWarnings' in data)
+            || (
+              data.proctorWarnings is int
+              && data.proctorWarnings >= 0
+            )
+          )
+          && data.insights is list
+          && data.insights.size() > 0
+          && data.insights.size() <= 4
+          && validPublicInsightLine(data.insights[0])
+          && (
+            data.insights.size() < 2
+            || validPublicInsightLine(data.insights[1])
+          )
+          && (
+            data.insights.size() < 3
+            || validPublicInsightLine(data.insights[2])
+          )
+          && (
+            data.insights.size() < 4
+            || validPublicInsightLine(data.insights[3])
+          );
+    }
+
+    function validPublicProofSource(ownerUid, resultId, data) {
+      let resultPath = /databases/$(database)/documents/testResults/$(resultId);
+      let profilePath = /databases/$(database)/documents/users/$(ownerUid);
+      return exists(resultPath)
+          && get(resultPath).data.uid == ownerUid
+          && get(resultPath).data.skill == data.skill
+          && get(resultPath).data.total == data.score
+          && get(resultPath).data.level == data.level
+          && (
+            !('method' in data)
+            || data.method == get(resultPath).data.get(
+              'method',
+              data.skill == 'JavaScript' ? 'practical' : 'mcq'
+            )
+          )
+          && (
+            !('testDate' in data)
+            || get(resultPath).data.createdAt == data.testDate
+          )
+          && (
+            !('proctoringMode' in data)
+            || get(resultPath).data.proctoringMode == data.proctoringMode
+          )
+          && (
+            !('proctorWarnings' in data)
+            || data.proctorWarnings
+                == get(resultPath).data.get('proctorWarnings', 0)
+          )
+          && get(profilePath).data.role == 'student'
+          && get(profilePath).data.name == data.name;
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (
@@ -306,6 +445,71 @@ service cloud.firestore {
           && validTestResultId(resultId, request.resource.data.skill);
 
       allow delete: if false;
+    }
+
+    match /publicProofs/{proofId} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if signedIn()
+          && validPublicProofFields(request.resource.data)
+          && existsAfter(
+            /databases/$(database)/documents/publicProofOwners/
+                $(request.auth.uid)/proofs/$(proofId)
+          )
+          && getAfter(
+            /databases/$(database)/documents/publicProofOwners/
+                $(request.auth.uid)/proofs/$(proofId)
+          ).data.resultId is string
+          && validPublicProofSource(
+            request.auth.uid,
+            getAfter(
+              /databases/$(database)/documents/publicProofOwners/
+                  $(request.auth.uid)/proofs/$(proofId)
+            ).data.resultId,
+            request.resource.data
+          );
+
+      allow update: if false;
+      allow delete: if signedIn()
+          && exists(
+            /databases/$(database)/documents/publicProofOwners/
+                $(request.auth.uid)/proofs/$(proofId)
+          )
+          && !existsAfter(
+            /databases/$(database)/documents/publicProofOwners/
+                $(request.auth.uid)/proofs/$(proofId)
+          );
+    }
+
+    match /publicProofOwners/{ownerUid}/proofs/{proofId} {
+      allow get, list: if signedIn() && request.auth.uid == ownerUid;
+
+      allow create: if signedIn()
+          && request.auth.uid == ownerUid
+          && request.resource.data.keys().hasOnly(['resultId'])
+          && request.resource.data.keys().hasAll(['resultId'])
+          && request.resource.data.resultId is string
+          && request.resource.data.resultId.size() > 0
+          && request.resource.data.resultId.size() <= 200
+          && existsAfter(
+            /databases/$(database)/documents/publicProofs/$(proofId)
+          )
+          && validPublicProofFields(
+            getAfter(
+              /databases/$(database)/documents/publicProofs/$(proofId)
+            ).data
+          );
+
+      allow update: if false;
+      allow delete: if signedIn()
+          && request.auth.uid == ownerUid
+          && exists(
+            /databases/$(database)/documents/publicProofs/$(proofId)
+          )
+          && !existsAfter(
+            /databases/$(database)/documents/publicProofs/$(proofId)
+          );
     }
 
     match /shortlists/{shortlistId} {

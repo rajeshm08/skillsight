@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import 'auth_gate.dart';
 import 'firebase_options.dart';
+import 'screens/public_proof_page.dart';
 import 'theme/app_theme.dart';
 
 const String appCheckToken = String.fromEnvironment('APPCHECK_TOKEN');
@@ -43,11 +44,14 @@ class SkillSightApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final proofId = Uri.base.queryParameters['proof'];
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'SkillSight AI',
       theme: AppTheme.theme,
-      home: const AuthGate(),
+      home: proofId == null
+          ? const AuthGate()
+          : PublicProofPage(proofId: proofId),
     );
   }
 }
