@@ -72,8 +72,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Proof Card · Sample'), findsOneWidget);
+      expect(find.text('SkillSight AI'), findsOneWidget);
+      expect(find.text('Build skills. Prove what you know.'), findsOneWidget);
+      expect(find.text('Proof Card · Sample'), findsNothing);
       expect(find.text('Welcome back'), findsOneWidget);
+      final cardRect = tester.getRect(find.byType(SectionCard));
+      expect(cardRect.width, lessThanOrEqualTo(440));
+      expect(cardRect.center.dx, closeTo(width / 2, 1));
     });
 
     testWidgets('app shell adapts navigation at ${width.toInt()}px', (

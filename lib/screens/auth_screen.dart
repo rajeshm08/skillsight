@@ -304,31 +304,27 @@ class _AuthScreenState extends State<AuthScreen> {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 800;
-                final form = _authForm(context);
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1120),
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Expanded(child: _ProductPromise()),
-                            const SizedBox(width: 32),
-                            Expanded(child: form),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const _ProductPromise(compact: true),
-                            const SizedBox(height: 24),
-                            form,
-                          ],
-                        ),
-                );
-              },
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'SkillSight AI',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Build skills. Prove what you know.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 24),
+                  _authForm(context),
+                ],
+              ),
             ),
           ),
         ),
@@ -464,71 +460,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
         return null;
       },
-    );
-  }
-}
-
-class _ProductPromise extends StatelessWidget {
-  const _ProductPromise({this.compact = false});
-
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('SkillSight AI', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
-        Text(
-          'Build skills. Prove what you know. Find your next opportunity.',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        if (!compact) ...[
-          const SizedBox(height: 12),
-          Text(
-            'A personal career guide with skill evidence, focused learning paths, and job matches based on your profile.',
-            style: Theme.of(context).textTheme.bodyLarge
-                ?.copyWith(color: AppColors.muted),
-          ),
-        ],
-        const SizedBox(height: 24),
-        SectionCard(
-          title: 'Proof Card · Sample',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('A transparent record of practice and progress.'),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  for (final color in [
-                    AppColors.fail,
-                    AppColors.partial,
-                    AppColors.pass,
-                  ]) ...[
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  const SizedBox(width: 4),
-                  const Expanded(child: Text('Attempts and code changes')),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 8),
-              const Text('Coding evidence · explain-back · replay'),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

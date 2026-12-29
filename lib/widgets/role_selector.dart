@@ -15,6 +15,11 @@ class RoleSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SegmentedButton<String>(
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected) ? Colors.white : null;
+        }),
+      ),
       segments: const [
         ButtonSegment(
           value: 'student',

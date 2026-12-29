@@ -54,6 +54,13 @@ void main() {
     );
 
     expect(find.text('This is a student account.'), findsOneWidget);
+    final selector = tester.widget<SegmentedButton<String>>(
+      find.byType(SegmentedButton<String>),
+    );
+    expect(
+      selector.style?.foregroundColor?.resolve({WidgetState.selected}),
+      Colors.white,
+    );
     await tester.tap(find.text('HR'));
     await tester.pump();
 
