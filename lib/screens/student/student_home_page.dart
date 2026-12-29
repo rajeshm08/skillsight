@@ -1,9 +1,12 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/career_matching.dart';
 import '../../domain/profile_logic.dart';
+import '../../domain/project_viva.dart';
+import '../../domain/today_step.dart';
 import '../../models/app_user.dart';
 import '../../models/demo_job.dart';
 import '../../services/demo_jobs_service.dart';
@@ -17,14 +20,18 @@ class StudentHomePage extends StatefulWidget {
     super.key,
     required this.user,
     required this.onOpenJobs,
+    required this.onCompleteProfile,
     required this.onLearnNext,
     required this.onStartStarterTest,
+    required this.onStartProjectViva,
   });
 
   final AppUser user;
   final VoidCallback onOpenJobs;
+  final VoidCallback onCompleteProfile;
   final VoidCallback onLearnNext;
   final ValueChanged<String> onStartStarterTest;
+  final ValueChanged<UserProject> onStartProjectViva;
 
   @override
   State<StudentHomePage> createState() => _StudentHomePageState();
@@ -149,6 +156,8 @@ class _StudentHomePageState extends State<StudentHomePage> {
                 _buildHero(context, user, completion),
                 const SizedBox(height: 16),
                 _buildStats(context, completion, verified.length, jobs.length),
+                const SizedBox(height: 16),
+                _buildTodayStep(context, user),
                 const SizedBox(height: 24),
                 dashboard,
               ],
@@ -156,6 +165,107 @@ class _StudentHomePageState extends State<StudentHomePage> {
           },
         );
       },
+    );
+  }
+
+  Widget _buildTodayStep(BuildContext context, AppUser user) {
+    final priorityStep = choosePriorityTodayStep(user);
+    if (priorityStep != null) {
+      return _todayStepCard(context, priorityStep);
+    }
+
+    final importedProjects = user.projects
+        .where((project) => project.source == 'github')
+        .toList();
+    if (importedProjects.isEmpty) {
+      return _todayStepCard(
+        context,
+        chooseTodayStep(user, explainedProjectLinks: const <String>{}),
+      );
+    }
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('projectVivas')
+          .doc(user.uid)
+          .collection('attempts')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          logPageError(
+            'Student Home daily step',
+            snapshot.error!,
+            snapshot.stackTrace,
+          );
+          return const SectionCard(
+            title: "Today's 1 step",
+            child: ErrorState(message: 'Unable to choose your next step.'),
+          );
+        }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SectionCard(
+            title: "Today's 1 step",
+            child: LinearProgressIndicator(),
+          );
+        }
+
+        final explainedLinks = <String>{};
+        for (final document in snapshot.data?.docs ?? []) {
+          final data = document.data();
+          final link = data['projectLink'];
+          final score = data['score'];
+          if (link is! String ||
+              link.isEmpty ||
+              score is! int ||
+              score < 0 ||
+              score > 100) {
+            return const SectionCard(
+              title: "Today's 1 step",
+              child: ErrorState(
+                message: 'Project Viva history contains invalid data.',
+              ),
+            );
+          }
+          if (earnsProjectVivaBadge(score)) {
+            explainedLinks.add(link);
+          }
+        }
+        return _todayStepCard(
+          context,
+          chooseTodayStep(user, explainedProjectLinks: explainedLinks),
+        );
+      },
+    );
+  }
+
+  Widget _todayStepCard(BuildContext context, TodayStep step) {
+    final VoidCallback onPressed = switch (step.action) {
+      TodayStepAction.completeProfile ||
+      TodayStepAction.importGitHubProject => widget.onCompleteProfile,
+      TodayStepAction.takeTest => () => widget.onStartStarterTest(step.skill!),
+      TodayStepAction.studyGuide => widget.onLearnNext,
+      TodayStepAction.projectViva => () => widget.onStartProjectViva(
+        step.project!,
+      ),
+      TodayStepAction.openJobs => widget.onOpenJobs,
+    };
+
+    return SectionCard(
+      title: "Today's 1 step",
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(step.title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(step.reason),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onPressed,
+            icon: const Icon(Icons.arrow_forward),
+            label: Text(step.buttonLabel),
+          ),
+        ],
+      ),
     );
   }
 

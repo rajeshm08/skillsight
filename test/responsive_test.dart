@@ -130,8 +130,10 @@ void main() {
             body: StudentHomePage(
               user: _responsiveUser,
               onOpenJobs: () {},
+              onCompleteProfile: () {},
               onLearnNext: () {},
               onStartStarterTest: (_) {},
+              onStartProjectViva: (_) {},
             ),
           ),
         ),
@@ -169,8 +171,10 @@ void main() {
             child: StudentHomePage(
               user: _responsiveUser,
               onOpenJobs: () {},
+              onCompleteProfile: () {},
               onLearnNext: () {},
               onStartStarterTest: (_) {},
+              onStartProjectViva: (_) {},
             ),
           ),
         ),

@@ -11,6 +11,7 @@ import 'student/mcq_skill_test_page.dart';
 import 'student/javascript_skill_test_page.dart';
 import 'student/my_skills_page.dart';
 import 'student/profile_page.dart';
+import 'student/project_viva_page.dart';
 import 'student/skill_map_page.dart';
 import 'student/skill_test_page.dart';
 import 'student/student_home_page.dart';
@@ -111,14 +112,24 @@ class _StudentDashboardState extends State<StudentDashboard> {
     }
   }
 
+  void _startProjectViva(UserProject project) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProjectVivaPage(project: project),
+      ),
+    );
+  }
+
   Widget _pageForIndex(int index, AppUser user) {
     switch (index) {
       case 0:
         return StudentHomePage(
           user: user,
           onOpenJobs: () => _selectDestination(1),
+          onCompleteProfile: () => _selectDestination(4),
           onLearnNext: () => _selectDestination(6),
           onStartStarterTest: _startStarterTest,
+          onStartProjectViva: _startProjectViva,
         );
       case 1:
         return JobsPage(onTakeTest: () => _selectDestination(2));
