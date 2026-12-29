@@ -993,3 +993,213 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
   );
   assert.deepEqual(legacySnapshot.data(), legacyProofData);
 });
+
+test('public Skill Passports expose only selected, source-backed sections', async () => {
+  const runId = randomUUID().replaceAll('-', '');
+  const ownerUid = `passport-owner-${runId}`;
+  const otherUid = `passport-other-${runId}`;
+  const passportId = runId.slice(0, 20);
+  const resultId = `${ownerUid}_python`;
+  const vivaId = randomUUID().replaceAll('-', '').slice(0, 20);
+  const achievementId = randomUUID().replaceAll('-', '').slice(0, 20);
+  const growthId = randomUUID().replaceAll('-', '').slice(0, 20);
+  const date = Timestamp.fromDate(new Date('2026-03-01T10:00:00.000Z'));
+  const sections = ['skills', 'projects', 'achievements', 'growth'];
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', ownerUid), {
+      name: 'Passport Student',
+      role: 'student',
+      verifiedSkills: {
+        Python: { score: 82, level: 'Strong', method: 'mcq' },
+      },
+    });
+    await setDoc(doc(db, 'users', otherUid), {
+      name: 'Other Student',
+      role: 'student',
+      verifiedSkills: {},
+    });
+    await setDoc(doc(db, 'testResults', resultId), {
+      uid: ownerUid,
+      skill: 'Python',
+      total: 82,
+      level: 'Strong',
+      method: 'mcq',
+    });
+    await setDoc(
+      doc(db, 'projectVivas', ownerUid, 'attempts', vivaId),
+      {
+        projectLink: 'https://github.com/student/project',
+        score: 90,
+        date,
+      },
+    );
+    await setDoc(
+      doc(db, 'achievementProofs', ownerUid, 'items', achievementId),
+      {
+        name: 'Campus Hackathon',
+        date,
+        certificateLink: 'https://example.test/certificate/1',
+        whatIDid: 'Built the reporting view.',
+      },
+    );
+    await setDoc(
+      doc(db, 'skillGrowth', ownerUid, 'attempts', growthId),
+      { skill: 'Python', score: 82, date },
+    );
+  });
+
+  const ownerDb = environment.authenticatedContext(ownerUid).firestore();
+  const otherDb = environment.authenticatedContext(otherUid).firestore();
+  const publicDb = environment.unauthenticatedContext().firestore();
+  const passportRef = doc(ownerDb, 'publicPassports', passportId);
+  const ownerRef = doc(
+    ownerDb,
+    'publicPassportOwners',
+    ownerUid,
+    'passports',
+    passportId,
+  );
+  const createBatch = writeBatch(ownerDb);
+  createBatch.set(passportRef, { name: 'Passport Student', sections });
+  createBatch.set(ownerRef, { sections });
+  await assertSucceeds(createBatch.commit());
+
+  const itemRefs = [
+    doc(ownerDb, 'publicPassports', passportId, 'items', 'python-result'),
+    doc(ownerDb, 'publicPassports', passportId, 'items', 'project-viva'),
+    doc(ownerDb, 'publicPassports', passportId, 'items', 'achievement-proof'),
+    doc(ownerDb, 'publicPassports', passportId, 'items', 'growth-attempt'),
+  ];
+  await assertSucceeds(
+    setDoc(itemRefs[0], {
+      section: 'skills',
+      sourceId: resultId,
+      skill: 'Python',
+      score: 82,
+      level: 'Strong',
+      method: 'mcq',
+    }),
+  );
+  await assertSucceeds(
+    setDoc(itemRefs[1], {
+      section: 'projects',
+      sourceId: vivaId,
+      link: 'https://github.com/student/project',
+      score: 90,
+    }),
+  );
+  await assertSucceeds(
+    setDoc(itemRefs[2], {
+      section: 'achievements',
+      sourceId: achievementId,
+      name: 'Campus Hackathon',
+      date,
+    }),
+  );
+  await assertSucceeds(
+    setDoc(itemRefs[3], {
+      section: 'growth',
+      sourceId: growthId,
+      skill: 'Python',
+      score: 82,
+      date,
+    }),
+  );
+
+  const publicPassport = await assertSucceeds(
+    getDoc(doc(publicDb, 'publicPassports', passportId)),
+  );
+  assert.deepEqual(publicPassport.data(), {
+    name: 'Passport Student',
+    sections,
+  });
+  const publicItems = await assertSucceeds(
+    getDocs(
+      query(
+        collection(publicDb, 'publicPassports', passportId, 'items'),
+        where('section', 'in', sections),
+      ),
+    ),
+  );
+  assert.equal(publicItems.size, 4);
+  assert.equal(
+    publicItems.docs.some((item) =>
+      Object.keys(item.data()).some((key) =>
+        ['email', 'phone', 'code', 'answers'].includes(key),
+      ),
+    ),
+    false,
+  );
+  await assertFails(getDocs(collection(publicDb, 'publicPassports')));
+
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'publicPassports', passportId, 'items', 'forged-score'),
+      {
+        section: 'skills',
+        sourceId: resultId,
+        skill: 'Python',
+        score: 99,
+        level: 'Strong',
+        method: 'mcq',
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(ownerDb, 'publicPassports', passportId, 'items', 'private-field'),
+      {
+        section: 'achievements',
+        sourceId: achievementId,
+        name: 'Campus Hackathon',
+        date,
+        whatIDid: 'Must not be published.',
+      },
+    ),
+  );
+  const restrictedId = randomUUID().replaceAll('-', '').slice(0, 20);
+  const restrictedRef = doc(ownerDb, 'publicPassports', restrictedId);
+  const restrictedOwnerRef = doc(
+    ownerDb,
+    'publicPassportOwners',
+    ownerUid,
+    'passports',
+    restrictedId,
+  );
+  const restrictedBatch = writeBatch(ownerDb);
+  restrictedBatch.set(restrictedRef, {
+    name: 'Passport Student',
+    sections: ['skills'],
+  });
+  restrictedBatch.set(restrictedOwnerRef, { sections: ['skills'] });
+  await assertSucceeds(restrictedBatch.commit());
+  await assertFails(
+    setDoc(
+      doc(ownerDb, 'publicPassports', restrictedId, 'items', 'unselected'),
+      {
+        section: 'projects',
+        sourceId: vivaId,
+        link: 'https://github.com/student/project',
+        score: 90,
+      },
+    ),
+  );
+  const restrictedDeleteBatch = writeBatch(ownerDb);
+  restrictedDeleteBatch.delete(restrictedRef);
+  restrictedDeleteBatch.delete(restrictedOwnerRef);
+  await assertSucceeds(restrictedDeleteBatch.commit());
+
+  const deleteBatch = writeBatch(ownerDb);
+  for (const itemRef of itemRefs) {
+    deleteBatch.delete(itemRef);
+  }
+  deleteBatch.delete(passportRef);
+  deleteBatch.delete(ownerRef);
+  await assertSucceeds(deleteBatch.commit());
+  const deletedPassport = await assertSucceeds(
+    getDoc(doc(publicDb, 'publicPassports', passportId)),
+  );
+  assert.equal(deletedPassport.exists(), false);
+});

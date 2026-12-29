@@ -409,6 +409,210 @@ service cloud.firestore {
           && get(profilePath).data.name == data.name;
     }
 
+    function validPassportSections(sections) {
+      return sections is list
+          && sections.size() > 0
+          && sections.size() <= 4
+          && sections.toSet().size() == sections.size()
+          && sections[0] in ['skills', 'projects', 'achievements', 'growth']
+          && (
+            sections.size() < 2
+            || sections[1] in [
+              'skills',
+              'projects',
+              'achievements',
+              'growth'
+            ]
+          )
+          && (
+            sections.size() < 3
+            || sections[2] in [
+              'skills',
+              'projects',
+              'achievements',
+              'growth'
+            ]
+          )
+          && (
+            sections.size() < 4
+            || sections[3] in [
+              'skills',
+              'projects',
+              'achievements',
+              'growth'
+            ]
+          );
+    }
+
+    function validPublicPassportFields(data, ownerUid) {
+      let profilePath = /databases/$(database)/documents/users/$(ownerUid);
+      return data.keys().hasOnly(['name', 'sections'])
+          && data.keys().hasAll(['name', 'sections'])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 100
+          && validPassportSections(data.sections)
+          && get(profilePath).data.role == 'student'
+          && get(profilePath).data.name == data.name;
+    }
+
+    function passportSkillKey(skill) {
+      return skill == 'Flutter/Dart' ? 'Flutter_Dart' : skill;
+    }
+
+    function validPassportSkillItem(ownerUid, data) {
+      let resultPath = /databases/$(database)/documents/testResults/$(data.sourceId);
+      let profilePath = /databases/$(database)/documents/users/$(ownerUid);
+      return data.keys().hasOnly([
+            'section',
+            'sourceId',
+            'skill',
+            'score',
+            'level',
+            'method'
+          ])
+          && data.keys().hasAll([
+            'section',
+            'sourceId',
+            'skill',
+            'score',
+            'level',
+            'method'
+          ])
+          && data.sourceId is string
+          && validTestResultId(data.sourceId, data.skill)
+          && exists(resultPath)
+          && data.score is int
+          && data.score >= 0
+          && data.score <= 100
+          && data.level is string
+          && data.method in ['practical', 'mcq']
+          && get(resultPath).data.uid == ownerUid
+          && get(resultPath).data.skill == data.skill
+          && get(resultPath).data.total == data.score
+          && get(resultPath).data.level == data.level
+          && get(resultPath).data.get(
+            'method',
+            data.skill == 'JavaScript' ? 'practical' : 'mcq'
+          ) == data.method
+          && get(profilePath).data.verifiedSkills
+              .get(passportSkillKey(data.skill), {})
+              .get('score', -1) == data.score
+          && get(profilePath).data.verifiedSkills
+              .get(passportSkillKey(data.skill), {})
+              .get('level', '') == data.level
+          && get(profilePath).data.verifiedSkills
+              .get(passportSkillKey(data.skill), {})
+              .get('method', '') == data.method;
+    }
+
+    function validPassportProjectItem(ownerUid, data) {
+      let vivaPath = /databases/$(database)/documents/projectVivas/$(ownerUid)/attempts/$(data.sourceId);
+      return data.keys().hasOnly([
+            'section',
+            'sourceId',
+            'link',
+            'score'
+          ])
+          && data.keys().hasAll([
+            'section',
+            'sourceId',
+            'link',
+            'score'
+          ])
+          && data.sourceId is string
+          && data.sourceId.matches('^[A-Za-z0-9]{20}$')
+          && data.link is string
+          && data.link.matches(
+            '^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+          )
+          && data.score is int
+          && data.score >= 70
+          && data.score <= 100
+          && exists(vivaPath)
+          && get(vivaPath).data.projectLink == data.link
+          && get(vivaPath).data.score == data.score;
+    }
+
+    function validPassportAchievementItem(ownerUid, data) {
+      let proofPath = /databases/$(database)/documents/achievementProofs/$(ownerUid)/items/$(data.sourceId);
+      return data.keys().hasOnly([
+            'section',
+            'sourceId',
+            'name',
+            'date'
+          ])
+          && data.keys().hasAll([
+            'section',
+            'sourceId',
+            'name',
+            'date'
+          ])
+          && data.sourceId is string
+          && data.sourceId.matches('^[A-Za-z0-9]{20}$')
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 120
+          && data.date is timestamp
+          && exists(proofPath)
+          && get(proofPath).data.name == data.name
+          && get(proofPath).data.date == data.date;
+    }
+
+    function validPassportGrowthItem(ownerUid, data) {
+      let growthPath = /databases/$(database)/documents/skillGrowth/$(ownerUid)/attempts/$(data.sourceId);
+      return data.keys().hasOnly([
+            'section',
+            'sourceId',
+            'skill',
+            'score',
+            'date'
+          ])
+          && data.keys().hasAll([
+            'section',
+            'sourceId',
+            'skill',
+            'score',
+            'date'
+          ])
+          && data.sourceId is string
+          && data.sourceId.matches('^[A-Za-z0-9]{20}$')
+          && data.skill in [
+            'JavaScript',
+            'HTML & CSS',
+            'Python',
+            'Flutter/Dart',
+            'SQL'
+          ]
+          && data.score is int
+          && data.score >= 0
+          && data.score <= 100
+          && data.date is timestamp
+          && exists(growthPath)
+          && get(growthPath).data.skill == data.skill
+          && get(growthPath).data.score == data.score
+          && get(growthPath).data.date == data.date;
+    }
+
+    function validPassportItem(ownerUid, data) {
+      return (
+            data.section == 'skills'
+            && validPassportSkillItem(ownerUid, data)
+          )
+          || (
+            data.section == 'projects'
+            && validPassportProjectItem(ownerUid, data)
+          )
+          || (
+            data.section == 'achievements'
+            && validPassportAchievementItem(ownerUid, data)
+          )
+          || (
+            data.section == 'growth'
+            && validPassportGrowthItem(ownerUid, data)
+          );
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (
@@ -509,6 +713,103 @@ service cloud.firestore {
           )
           && !existsAfter(
             /databases/$(database)/documents/publicProofs/$(proofId)
+          );
+    }
+
+    match /publicPassports/{passportId} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if signedIn()
+          && validPublicPassportFields(
+            request.resource.data,
+            request.auth.uid
+          )
+          && existsAfter(
+            /databases/$(database)/documents/publicPassportOwners/
+                $(request.auth.uid)/passports/$(passportId)
+          )
+          && getAfter(
+            /databases/$(database)/documents/publicPassportOwners/
+                $(request.auth.uid)/passports/$(passportId)
+          ).data.sections == request.resource.data.sections;
+
+      allow update: if false;
+      allow delete: if signedIn()
+          && exists(
+            /databases/$(database)/documents/publicPassportOwners/
+                $(request.auth.uid)/passports/$(passportId)
+          )
+          && !existsAfter(
+            /databases/$(database)/documents/publicPassportOwners/
+                $(request.auth.uid)/passports/$(passportId)
+          );
+
+      match /items/{itemId} {
+        allow get, list: if exists(
+              /databases/$(database)/documents/publicPassports/$(passportId)
+            )
+            && resource.data.section in get(
+              /databases/$(database)/documents/publicPassports/$(passportId)
+            ).data.sections;
+
+        allow create: if signedIn()
+            && exists(
+              /databases/$(database)/documents/publicPassports/$(passportId)
+            )
+            && exists(
+              /databases/$(database)/documents/publicPassportOwners/
+                  $(request.auth.uid)/passports/$(passportId)
+            )
+            && request.resource.data.section in get(
+              /databases/$(database)/documents/publicPassports/$(passportId)
+            ).data.sections
+            && get(
+              /databases/$(database)/documents/publicPassportOwners/
+                  $(request.auth.uid)/passports/$(passportId)
+            ).data.sections == get(
+              /databases/$(database)/documents/publicPassports/$(passportId)
+            ).data.sections
+            && validPassportItem(request.auth.uid, request.resource.data);
+
+        allow update: if false;
+        allow delete: if signedIn()
+            && exists(
+              /databases/$(database)/documents/publicPassportOwners/
+                  $(request.auth.uid)/passports/$(passportId)
+            );
+      }
+    }
+
+    match /publicPassportOwners/{ownerUid}/passports/{passportId} {
+      allow get, list: if signedIn() && request.auth.uid == ownerUid;
+
+      allow create: if signedIn()
+          && request.auth.uid == ownerUid
+          && request.resource.data.keys().hasOnly(['sections'])
+          && request.resource.data.keys().hasAll(['sections'])
+          && validPassportSections(request.resource.data.sections)
+          && existsAfter(
+            /databases/$(database)/documents/publicPassports/$(passportId)
+          )
+          && getAfter(
+            /databases/$(database)/documents/publicPassports/$(passportId)
+          ).data.sections == request.resource.data.sections
+          && validPublicPassportFields(
+            getAfter(
+              /databases/$(database)/documents/publicPassports/$(passportId)
+            ).data,
+            ownerUid
+          );
+
+      allow update: if false;
+      allow delete: if signedIn()
+          && request.auth.uid == ownerUid
+          && exists(
+            /databases/$(database)/documents/publicPassports/$(passportId)
+          )
+          && !existsAfter(
+            /databases/$(database)/documents/publicPassports/$(passportId)
           );
     }
 

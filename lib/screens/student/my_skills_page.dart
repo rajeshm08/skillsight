@@ -11,6 +11,7 @@ import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
 import '../../widgets/proof_card.dart';
 import '../../widgets/page_state.dart';
+import '../../widgets/skill_passport_share_card.dart';
 
 class MySkillsPage extends StatelessWidget {
   const MySkillsPage({super.key, required this.user, required this.onTakeTest});
@@ -35,6 +36,8 @@ class MySkillsPage extends StatelessWidget {
           title: 'My Skills',
           subtitle: 'Verified skills and skills you are currently building.',
         ),
+        const SizedBox(height: 16),
+        SkillPassportShareCard(uid: user.uid),
         Text(
           'Strong and weak areas',
           style: Theme.of(context).textTheme.titleLarge,
