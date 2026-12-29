@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../domain/mcq_answer_review.dart';
 import '../domain/proof_card_insights.dart';
 import '../models/test_evidence.dart';
 import '../screens/shared/replay_screen.dart';
@@ -548,14 +549,30 @@ class _ProofCardState extends State<ProofCard> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            for (var i = 0; i < result.questions.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'Q${i + 1}: ${result.questions[i]}\n'
-                  'A${i + 1}: ${i < result.answers.length ? result.answers[i] : ""}',
-                ),
+            if (result.questions.isNotEmpty) ...[
+              Text(
+                'MCQ answers',
+                style: Theme.of(context).textTheme.titleSmall,
               ),
+              const SizedBox(height: 8),
+              for (final (index, answer) in reviewSavedMcqAnswers(
+                skill: result.skill,
+                questions: result.questions,
+                answers: result.answers,
+              ).indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Q${index + 1}: ${answer.question}\n'
+                    'Your answer: ${answer.answerText}'
+                    '${answer.isCorrect == null
+                        ? ''
+                        : answer.isCorrect!
+                        ? ' · Correct'
+                        : ' · Wrong'}',
+                  ),
+                ),
+            ],
             if (result.feedback.isNotEmpty)
               Text('AI feedback: ${result.feedback}'),
             const SizedBox(height: 16),
