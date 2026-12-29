@@ -160,6 +160,116 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /achievementProofs/{uid}/items/{achievementId} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (
+              isHr()
+              && get(
+                /databases/$(database)/documents/users/$(uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create: if isStudent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'name',
+            'date',
+            'certificateLink',
+            'whatIDid'
+          ])
+          && request.resource.data.keys().hasAll([
+            'name',
+            'date',
+            'certificateLink',
+            'whatIDid'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.date is timestamp
+          && request.resource.data.certificateLink is string
+          && request.resource.data.certificateLink.size() <= 1000
+          && request.resource.data.certificateLink.matches(
+            '^https://[^/@]+/.*$'
+          )
+          && request.resource.data.whatIDid is string
+          && request.resource.data.whatIDid.size() >= 5
+          && request.resource.data.whatIDid.size() <= 2000;
+
+      allow update, delete: if false;
+    }
+
+    match /achievementReviews/{hrUid}/items/{reviewId} {
+      allow read: if isHr()
+          && request.auth.uid == hrUid
+          && exists(
+            /databases/$(database)/documents/users/$(resource.data.studentUid)
+          )
+          && get(
+            /databases/$(database)/documents/users/$(resource.data.studentUid)
+          ).data.hrVisible == true
+          && exists(
+            /databases/$(database)/documents/achievementProofs/
+                $(resource.data.studentUid)/items/$(resource.data.achievementId)
+          );
+
+      allow create: if isHr()
+          && request.auth.uid == hrUid
+          && request.resource.data.keys().hasOnly([
+            'studentUid',
+            'achievementId',
+            'checkedAt'
+          ])
+          && request.resource.data.keys().hasAll([
+            'studentUid',
+            'achievementId',
+            'checkedAt'
+          ])
+          && request.resource.data.studentUid is string
+          && request.resource.data.achievementId is string
+          && reviewId
+              == request.resource.data.studentUid + '_'
+                  + request.resource.data.achievementId
+          && request.resource.data.checkedAt == request.time
+          && exists(
+            /databases/$(database)/documents/users/
+                $(request.resource.data.studentUid)
+          )
+          && get(
+            /databases/$(database)/documents/users/
+                $(request.resource.data.studentUid)
+          ).data.hrVisible == true
+          && exists(
+            /databases/$(database)/documents/achievementProofs/
+                $(request.resource.data.studentUid)/items/
+                    $(request.resource.data.achievementId)
+          );
+
+      allow update: if isHr()
+          && request.auth.uid == hrUid
+          && resource.data.studentUid == request.resource.data.studentUid
+          && resource.data.achievementId
+              == request.resource.data.achievementId
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly(['checkedAt'])
+          && request.resource.data.checkedAt == request.time
+          && get(
+            /databases/$(database)/documents/users/
+                $(resource.data.studentUid)
+          ).data.hrVisible == true
+          && exists(
+            /databases/$(database)/documents/achievementProofs/
+                $(resource.data.studentUid)/items/
+                    $(resource.data.achievementId)
+          );
+
+      allow delete: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (

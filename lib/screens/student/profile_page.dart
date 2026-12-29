@@ -10,6 +10,7 @@ import '../../services/github_projects_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/achievement_proof_section.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/project_viva_badges.dart';
 import 'project_viva_page.dart';
@@ -373,6 +374,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
         ),
         ProjectVivaBadges(uid: user.uid, projects: user.projects),
+        const SizedBox(height: 16),
+        AchievementProofSection(uid: user.uid, isOwner: true),
         const SizedBox(height: 24),
         SectionCard(
           title: 'Interests',

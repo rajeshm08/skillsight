@@ -374,6 +374,223 @@ test('Beyond Coding results are separate, owner-managed area scores', async () =
   await assertFails(deleteDoc(resultRef));
 });
 
+test('achievement proofs are self-reported and HR checks stay private per HR', async () => {
+  const runId = randomUUID();
+  const studentId = `achievement-student-${runId}`;
+  const hiddenStudentId = `achievement-hidden-${runId}`;
+  const otherStudentId = `achievement-other-${runId}`;
+  const hrId = `achievement-hr-${runId}`;
+  const otherHrId = `achievement-other-hr-${runId}`;
+  const proofId = randomUUID();
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', otherStudentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+    await setDoc(doc(db, 'users', otherHrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const hiddenDb = environment.authenticatedContext(hiddenStudentId).firestore();
+  const otherDb = environment.authenticatedContext(otherStudentId).firestore();
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const otherHrDb = environment.authenticatedContext(otherHrId).firestore();
+  const proofRef = doc(
+    studentDb,
+    'achievementProofs',
+    studentId,
+    'items',
+    proofId,
+  );
+  const hrProofRef = doc(
+    hrDb,
+    'achievementProofs',
+    studentId,
+    'items',
+    proofId,
+  );
+  const proofData = {
+    name: 'Regional Hackathon',
+    date: Timestamp.fromDate(new Date('2026-10-03T00:00:00.000Z')),
+    certificateLink: 'https://certificates.example.org/entry/123',
+    whatIDid: 'Built the data import and validation flow.',
+  };
+
+  await assertSucceeds(setDoc(proofRef, proofData));
+  await assertSucceeds(getDoc(proofRef));
+  await assertSucceeds(
+    getDocs(collection(studentDb, 'achievementProofs', studentId, 'items')),
+  );
+  await assertSucceeds(
+    getDocs(collection(hrDb, 'achievementProofs', studentId, 'items')),
+  );
+  await assertFails(
+    getDocs(
+      collection(hrDb, 'achievementProofs', hiddenStudentId, 'items'),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'achievementProofs', studentId, 'items', randomUUID()),
+      proofData,
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'achievementProofs',
+        studentId,
+        'items',
+        randomUUID(),
+      ),
+      {
+        ...proofData,
+        certificateLink: 'http://certificates.example.org/123',
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'achievementProofs',
+        studentId,
+        'items',
+        randomUUID(),
+      ),
+      {
+        ...proofData,
+        certificateLink: 'https://user:password@certificates.example.org/123',
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'achievementProofs',
+        studentId,
+        'items',
+        randomUUID(),
+      ),
+      {
+        ...proofData,
+        certificateLink: 'https://certificates.example.org',
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'achievementProofs',
+        studentId,
+        'items',
+        randomUUID(),
+      ),
+      {
+        ...proofData,
+        email: 'private@example.org',
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(proofRef, { ...proofData, name: 'Changed entry' }),
+  );
+  await assertFails(deleteDoc(proofRef));
+
+  const reviewId = `${studentId}_${proofId}`;
+  const hrReviewRef = doc(
+    hrDb,
+    'achievementReviews',
+    hrId,
+    'items',
+    reviewId,
+  );
+  await assertSucceeds(
+    setDoc(hrReviewRef, {
+      studentUid: studentId,
+      achievementId: proofId,
+      checkedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(getDoc(hrReviewRef));
+  await assertFails(getDoc(doc(studentDb, 'achievementReviews', hrId, 'items', reviewId)));
+  await assertFails(
+    getDoc(
+      doc(otherHrDb, 'achievementReviews', hrId, 'items', reviewId),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        otherDb,
+        'achievementReviews',
+        otherStudentId,
+        'items',
+        `${studentId}_${proofId}`,
+      ),
+      {
+        studentUid: studentId,
+        achievementId: proofId,
+        checkedAt: serverTimestamp(),
+      },
+    ),
+  );
+
+  const otherHrReview = doc(
+    otherHrDb,
+    'achievementReviews',
+    otherHrId,
+    'items',
+    reviewId,
+  );
+  await assertSucceeds(
+    setDoc(otherHrReview, {
+      studentUid: studentId,
+      achievementId: proofId,
+      checkedAt: serverTimestamp(),
+    }),
+  );
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'users', studentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+  });
+  await assertFails(getDoc(hrProofRef));
+  await assertFails(getDoc(hrReviewRef));
+  await assertFails(getDoc(otherHrReview));
+  await assertFails(
+    setDoc(
+      doc(
+        hrDb,
+        'achievementReviews',
+        hrId,
+        'items',
+        `${hiddenStudentId}_${proofId}`,
+      ),
+      {
+        studentUid: hiddenStudentId,
+        achievementId: proofId,
+        checkedAt: serverTimestamp(),
+      },
+    ),
+  );
+});
+
 test('project posts and interest are restricted to HR and visible students', async () => {
   const runId = randomUUID();
   const hrId = `projects-hr-${runId}`;
