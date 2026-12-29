@@ -142,6 +142,82 @@ test('result ownership, skill IDs, and HR visibility are enforced', async () => 
   );
 });
 
+test('growth history is immutable and visible only to its owner or visible-student HR', async () => {
+  const runId = randomUUID();
+  const studentId = `growth-student-${runId}`;
+  const hiddenStudentId = `growth-hidden-${runId}`;
+  const otherStudentId = `growth-other-${runId}`;
+  const hrId = `growth-hr-${runId}`;
+  const date = serverTimestamp();
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', otherStudentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const hiddenDb = environment.authenticatedContext(hiddenStudentId).firestore();
+  const otherDb = environment.authenticatedContext(otherStudentId).firestore();
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const attemptRef = doc(
+    studentDb,
+    'skillGrowth',
+    studentId,
+    'attempts',
+    randomUUID(),
+  );
+
+  await assertSucceeds(
+    setDoc(attemptRef, {
+      skill: 'Python',
+      score: 75,
+      date,
+    }),
+  );
+  await assertSucceeds(getDoc(attemptRef));
+  await assertSucceeds(
+    getDocs(collection(studentDb, 'skillGrowth', studentId, 'attempts')),
+  );
+  await assertSucceeds(getDoc(doc(hrDb, 'skillGrowth', studentId, 'attempts', attemptRef.id)));
+  await assertSucceeds(
+    getDocs(collection(hrDb, 'skillGrowth', studentId, 'attempts')),
+  );
+  await assertFails(
+    getDocs(collection(hrDb, 'skillGrowth', hiddenStudentId, 'attempts')),
+  );
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'skillGrowth', studentId, 'attempts', randomUUID()),
+      { skill: 'Python', score: 75, date: serverTimestamp() },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(hiddenDb, 'skillGrowth', studentId, 'attempts', randomUUID()),
+      { skill: 'Python', score: 75, date: serverTimestamp() },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(studentDb, 'skillGrowth', studentId, 'attempts', randomUUID()),
+      { skill: 'Python', score: 75, date: serverTimestamp(), notes: 'extra' },
+    ),
+  );
+  await assertFails(deleteDoc(attemptRef));
+});
+
 test('project posts and interest are restricted to HR and visible students', async () => {
   const runId = randomUUID();
   const hrId = `projects-hr-${runId}`;

@@ -41,6 +41,45 @@ service cloud.firestore {
           );
     }
 
+    match /skillGrowth/{uid}/attempts/{attemptId} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (
+              isHr()
+              && get(
+                /databases/$(database)/documents/users/$(uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create: if isStudent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'skill',
+            'score',
+            'date'
+          ])
+          && request.resource.data.keys().hasAll([
+            'skill',
+            'score',
+            'date'
+          ])
+          && request.resource.data.skill in [
+            'JavaScript',
+            'HTML & CSS',
+            'Python',
+            'Flutter/Dart',
+            'SQL'
+          ]
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 100
+          && request.resource.data.date == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (

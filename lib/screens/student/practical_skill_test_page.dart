@@ -13,6 +13,7 @@ import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
 import '../../models/test_evidence.dart';
 import '../../models/test_result.dart';
+import '../../services/growth_timeline_service.dart';
 import '../../services/practical_runner.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
@@ -295,6 +296,13 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
               }
             : FieldValue.delete(),
       });
+      appendGrowthAttemptToBatch(
+        firestore: firestore,
+        batch: batch,
+        uid: uid,
+        skill: widget.test.skill,
+        score: _totalScore,
+      );
       final proctoring = widget.proctoring;
       if (proctoring != null) {
         await proctoring.finish();

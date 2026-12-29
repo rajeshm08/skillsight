@@ -7,15 +7,12 @@ import '../../data/skills.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/growth_timeline.dart';
 import '../../widgets/proof_card.dart';
 import '../../widgets/page_state.dart';
 
 class MySkillsPage extends StatelessWidget {
-  const MySkillsPage({
-    super.key,
-    required this.user,
-    required this.onTakeTest,
-  });
+  const MySkillsPage({super.key, required this.user, required this.onTakeTest});
 
   final AppUser user;
   final VoidCallback onTakeTest;
@@ -24,9 +21,9 @@ class MySkillsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final verified = user.verifiedSkills.values.toList()
       ..sort((a, b) => b.score.compareTo(a.score));
-    final claimed =
-        user.claimedSkills.where((skill) => !user.verifiedSkills.containsKey(skill))
-            .toList();
+    final claimed = user.claimedSkills
+        .where((skill) => !user.verifiedSkills.containsKey(skill))
+        .toList();
     final strong = verified.where((skill) => skill.score >= 70).toList();
     final weak = verified.where((skill) => skill.score < 40).toList();
 
@@ -37,8 +34,10 @@ class MySkillsPage extends StatelessWidget {
           title: 'My Skills',
           subtitle: 'Verified skills and skills you are currently building.',
         ),
-        Text('Strong and weak areas',
-            style: Theme.of(context).textTheme.titleLarge),
+        Text(
+          'Strong and weak areas',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 12,
@@ -139,14 +138,18 @@ class MySkillsPage extends StatelessWidget {
                         message: 'No Proof Card is available yet.',
                       );
                     }
-                    final result =
-                        TestResult.fromMap(document.data(), document.id);
+                    final result = TestResult.fromMap(
+                      document.data(),
+                      document.id,
+                    );
                     return ProofCard(result: result);
                   },
                 ),
               ],
             ),
           ),
+        const SizedBox(height: 16),
+        GrowthTimeline(uid: user.uid),
         const SizedBox(height: 28),
         Text('Self-claimed', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 12),

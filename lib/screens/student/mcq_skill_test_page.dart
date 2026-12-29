@@ -9,6 +9,7 @@ import '../../data/seed.dart';
 import '../../data/skills.dart';
 import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
+import '../../services/growth_timeline_service.dart';
 import '../../widgets/app_widgets.dart';
 import 'practical_skill_test_page.dart';
 
@@ -131,6 +132,13 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
               }
             : FieldValue.delete(),
       });
+      appendGrowthAttemptToBatch(
+        firestore: firestore,
+        batch: batch,
+        uid: uid,
+        skill: widget.test.skill,
+        score: score,
+      );
       final proctoring = widget.proctoring;
       if (proctoring != null) {
         await proctoring.finish();

@@ -12,6 +12,7 @@ import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
 import '../../services/ai_service.dart';
 import '../../services/code_runner.dart';
+import '../../services/growth_timeline_service.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/coding_step.dart';
 import '../../widgets/explain_back_step.dart';
@@ -401,6 +402,13 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
               }
             : FieldValue.delete(),
       });
+      appendGrowthAttemptToBatch(
+        firestore: firestore,
+        batch: batch,
+        uid: uid,
+        skill: 'JavaScript',
+        score: _total,
+      );
       await batch.commit();
     } catch (error, stackTrace) {
       debugPrint('JavaScript result save error: $error');

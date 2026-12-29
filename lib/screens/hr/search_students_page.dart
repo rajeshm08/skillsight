@@ -10,6 +10,7 @@ import '../../domain/test_logic.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
 import '../../widgets/app_widgets.dart';
+import '../../widgets/growth_timeline.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/proof_card.dart';
 
@@ -330,6 +331,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          GrowthTimeline(uid: widget.student.uid),
           const SizedBox(height: 16),
           if (widget.student.projects.isNotEmpty)
             SectionCard(
