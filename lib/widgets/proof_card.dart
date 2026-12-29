@@ -162,6 +162,10 @@ class _ProofCardState extends State<ProofCard> {
         skill: result.skill,
         score: result.total!,
         level: result.level!,
+        method: result.method,
+        testDate: result.createdAt,
+        proctoringMode: result.proctoringMode,
+        proctorWarnings: result.proctorWarnings,
         insights: buildProofCardInsights(
           result.attempts,
           testCount: result.testCount,

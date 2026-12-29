@@ -4,7 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 List<String> sanitizePublicProofInsights(List<String> insights) {
   final safeInsights = <String>[];
   for (final line in insights) {
-    if (line.endsWith('(longest outstanding case).')) {
+    if (line == 'Where stuck: every run increased passed tests.') {
+      continue;
+    } else if (line.endsWith('(longest outstanding case).')) {
       safeInsights.add('Next to improve: a failing test case remains.');
     } else if (_isSafeInsightLine(line)) {
       safeInsights.add(line);
@@ -42,6 +44,10 @@ class PublicProof {
     required this.score,
     required this.level,
     required this.insights,
+    this.method,
+    this.testDate,
+    this.proctoringMode,
+    this.proctorWarnings,
   });
 
   final String name;
@@ -49,11 +55,22 @@ class PublicProof {
   final int score;
   final String level;
   final List<String> insights;
+  final String? method;
+  final DateTime? testDate;
+  final String? proctoringMode;
+  final int? proctorWarnings;
 
   factory PublicProof.fromMap(Map<String, dynamic> data) {
-    const expectedKeys = {'name', 'skill', 'score', 'level', 'insights'};
-    if (data.keys.toSet().difference(expectedKeys).isNotEmpty ||
-        !data.keys.toSet().containsAll(expectedKeys)) {
+    const requiredKeys = {'name', 'skill', 'score', 'level', 'insights'};
+    const allowedKeys = {
+      ...requiredKeys,
+      'method',
+      'testDate',
+      'proctoringMode',
+      'proctorWarnings',
+    };
+    if (data.keys.toSet().difference(allowedKeys).isNotEmpty ||
+        !data.keys.toSet().containsAll(requiredKeys)) {
       throw const FormatException('The public Proof Card has invalid fields.');
     }
 
@@ -62,12 +79,23 @@ class PublicProof {
     final score = data['score'];
     final level = data['level'];
     final insights = data['insights'];
+    final method = data['method'];
+    final rawTestDate = data['testDate'];
+    final proctoringMode = data['proctoringMode'];
+    final proctorWarnings = data['proctorWarnings'];
     if (name is! String ||
         skill is! String ||
         score is! int ||
         level is! String ||
         insights is! List ||
-        !insights.every((line) => line is String)) {
+        !insights.every((line) => line is String) ||
+        (method != null && method != 'practical' && method != 'mcq') ||
+        (rawTestDate != null && rawTestDate is! Timestamp) ||
+        (proctoringMode != null &&
+            proctoringMode != 'camera_and_tab' &&
+            proctoringMode != 'tab_only') ||
+        (proctorWarnings != null &&
+            (proctorWarnings is! int || proctorWarnings < 0))) {
       throw const FormatException('The public Proof Card has invalid data.');
     }
 
@@ -76,7 +104,11 @@ class PublicProof {
       skill: skill,
       score: score,
       level: level,
-      insights: insights.cast<String>(),
+      insights: sanitizePublicProofInsights(insights.cast<String>()),
+      method: method is String ? method : null,
+      testDate: rawTestDate is Timestamp ? rawTestDate.toDate() : null,
+      proctoringMode: proctoringMode is String ? proctoringMode : null,
+      proctorWarnings: proctorWarnings is int ? proctorWarnings : null,
     );
   }
 
@@ -86,6 +118,10 @@ class PublicProof {
     'score': score,
     'level': level,
     'insights': insights,
+    if (method != null) 'method': method,
+    if (testDate != null) 'testDate': Timestamp.fromDate(testDate!),
+    if (proctoringMode != null) 'proctoringMode': proctoringMode,
+    if (proctorWarnings != null) 'proctorWarnings': proctorWarnings,
   };
 }
 
@@ -115,6 +151,10 @@ class PublicProofService {
     required String skill,
     required int score,
     required String level,
+    required String method,
+    DateTime? testDate,
+    String? proctoringMode,
+    required int proctorWarnings,
     required List<String> insights,
   }) async {
     if (FirebaseAuth.instance.currentUser?.uid != ownerUid) {
@@ -134,6 +174,11 @@ class PublicProofService {
     }
     final name = rawName;
     final safeInsights = sanitizePublicProofInsights(insights);
+    final shareableProctoringMode = switch (proctoringMode) {
+      'camera_and_tab' => 'camera_and_tab',
+      'tab_only' => 'tab_only',
+      _ => null,
+    };
     if (name.length > 100 ||
         skill.trim().isEmpty ||
         skill.length > 80 ||
@@ -141,6 +186,8 @@ class PublicProofService {
         score > 100 ||
         level.trim().isEmpty ||
         level.length > 30 ||
+        (method != 'practical' && method != 'mcq') ||
+        proctorWarnings < 0 ||
         safeInsights.isEmpty ||
         safeInsights.length > 4 ||
         safeInsights.any((line) => line.length > 240)) {
@@ -155,6 +202,12 @@ class PublicProofService {
       score: score,
       level: level,
       insights: List<String>.unmodifiable(safeInsights),
+      method: method,
+      testDate: testDate,
+      proctoringMode: shareableProctoringMode,
+      proctorWarnings: shareableProctoringMode != null || proctorWarnings > 0
+          ? proctorWarnings
+          : null,
     );
     final batch = _firestore.batch()
       ..set(ownerReference, <String, dynamic>{'resultId': resultDocumentId})

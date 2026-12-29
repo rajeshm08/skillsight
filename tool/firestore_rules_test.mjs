@@ -337,6 +337,10 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
     skill: 'Python',
     score: 82,
     level: 'Strong',
+    method: 'practical',
+    testDate: Timestamp.fromDate(new Date('2026-12-28T10:30:00.000Z')),
+    proctoringMode: 'camera_and_tab',
+    proctorWarnings: 1,
     insights: [
       'Solved in 2 attempts, 1 min.',
       'Errors: Fixed a syntax error in the next run.',
@@ -360,6 +364,10 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
       skill: proofData.skill,
       total: proofData.score,
       level: proofData.level,
+      method: proofData.method,
+      createdAt: proofData.testDate,
+      proctoringMode: proofData.proctoringMode,
+      proctorWarnings: proofData.proctorWarnings,
     });
     await setDoc(doc(db, 'testResults', `${otherUid}_python`), {
       uid: otherUid,
@@ -396,8 +404,25 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
   );
   assert.deepEqual(
     Object.keys(publicSnapshot.data()).sort(),
-    ['insights', 'level', 'name', 'score', 'skill'],
+    [
+      'insights',
+      'level',
+      'method',
+      'name',
+      'proctorWarnings',
+      'proctoringMode',
+      'score',
+      'skill',
+      'testDate',
+    ],
   );
+  assert.equal(publicSnapshot.data().method, 'practical');
+  assert.equal(
+    publicSnapshot.data().testDate.toMillis(),
+    proofData.testDate.toMillis(),
+  );
+  assert.equal(publicSnapshot.data().proctoringMode, 'camera_and_tab');
+  assert.equal(publicSnapshot.data().proctorWarnings, 1);
   await assertSucceeds(
     getDocs(collection(ownerDb, 'publicProofOwners', ownerUid, 'proofs')),
   );
@@ -443,6 +468,18 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
   });
   await assertFails(extraFieldBatch.commit());
 
+  const mismatchedMetadataId = randomUUID().replaceAll('-', '');
+  const mismatchedMetadataBatch = writeBatch(ownerDb);
+  mismatchedMetadataBatch.set(
+    doc(ownerDb, 'publicProofOwners', ownerUid, 'proofs', mismatchedMetadataId),
+    { resultId },
+  );
+  mismatchedMetadataBatch.set(
+    doc(ownerDb, 'publicProofs', mismatchedMetadataId),
+    { ...proofData, method: 'mcq' },
+  );
+  await assertFails(mismatchedMetadataBatch.commit());
+
   const unsafeInsightId = randomUUID().replaceAll('-', '');
   const unsafeInsightBatch = writeBatch(ownerDb);
   unsafeInsightBatch.set(
@@ -483,4 +520,27 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
     insights: ['Not enough saved runs for insights yet.'],
   });
   await assertSucceeds(noRunsBatch.commit());
+
+  const legacyProofId = randomUUID().replaceAll('-', '');
+  const legacyProofData = {
+    name: proofData.name,
+    skill: proofData.skill,
+    score: proofData.score,
+    level: proofData.level,
+    insights: ['Not enough saved runs for insights yet.'],
+  };
+  const legacyBatch = writeBatch(ownerDb);
+  legacyBatch.set(
+    doc(ownerDb, 'publicProofOwners', ownerUid, 'proofs', legacyProofId),
+    { resultId },
+  );
+  legacyBatch.set(
+    doc(ownerDb, 'publicProofs', legacyProofId),
+    legacyProofData,
+  );
+  await assertSucceeds(legacyBatch.commit());
+  const legacySnapshot = await assertSucceeds(
+    getDoc(doc(publicDb, 'publicProofs', legacyProofId)),
+  );
+  assert.deepEqual(legacySnapshot.data(), legacyProofData);
 });

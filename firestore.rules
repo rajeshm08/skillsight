@@ -86,7 +86,11 @@ service cloud.firestore {
             'skill',
             'score',
             'level',
-            'insights'
+            'insights',
+            'method',
+            'testDate',
+            'proctoringMode',
+            'proctorWarnings'
           ])
           && data.keys().hasAll([
             'name',
@@ -107,6 +111,25 @@ service cloud.firestore {
           && data.level is string
           && data.level.size() > 0
           && data.level.size() <= 30
+          && (
+            !('method' in data)
+            || data.method in ['practical', 'mcq']
+          )
+          && (
+            !('testDate' in data)
+            || data.testDate is timestamp
+          )
+          && (
+            !('proctoringMode' in data)
+            || data.proctoringMode in ['camera_and_tab', 'tab_only']
+          )
+          && (
+            !('proctorWarnings' in data)
+            || (
+              data.proctorWarnings is int
+              && data.proctorWarnings >= 0
+            )
+          )
           && data.insights is list
           && data.insights.size() > 0
           && data.insights.size() <= 4
@@ -133,6 +156,26 @@ service cloud.firestore {
           && get(resultPath).data.skill == data.skill
           && get(resultPath).data.total == data.score
           && get(resultPath).data.level == data.level
+          && (
+            !('method' in data)
+            || data.method == get(resultPath).data.get(
+              'method',
+              data.skill == 'JavaScript' ? 'practical' : 'mcq'
+            )
+          )
+          && (
+            !('testDate' in data)
+            || get(resultPath).data.createdAt == data.testDate
+          )
+          && (
+            !('proctoringMode' in data)
+            || get(resultPath).data.proctoringMode == data.proctoringMode
+          )
+          && (
+            !('proctorWarnings' in data)
+            || data.proctorWarnings
+                == get(resultPath).data.get('proctorWarnings', 0)
+          )
           && get(profilePath).data.role == 'student'
           && get(profilePath).data.name == data.name;
     }

@@ -93,6 +93,20 @@ class _PublicProofPageState extends State<PublicProofPage> {
                           LinearProgressIndicator(value: proof.score / 100),
                           const SizedBox(height: 12),
                           Chip(label: Text('Level: ${proof.level}')),
+                          if (proof.method != null)
+                            Text(
+                              'Verification method: '
+                              '${proof.method == 'practical' ? 'Practical' : 'MCQ'}',
+                            ),
+                          if (proof.testDate != null)
+                            Text('Test date: ${_formatDate(proof.testDate!)}'),
+                          if (proof.proctoringMode != null)
+                            Text(
+                              'Proctoring mode: '
+                              '${_proctoringModeLabel(proof.proctoringMode!)}',
+                            ),
+                          if (proof.proctorWarnings != null)
+                            Text('Proctor warnings: ${proof.proctorWarnings}'),
                           const SizedBox(height: 16),
                           Text(
                             'Insights',
@@ -123,6 +137,12 @@ class _PublicProofPageState extends State<PublicProofPage> {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Scored in the browser. Prototype.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 );
               },
@@ -132,4 +152,17 @@ class _PublicProofPageState extends State<PublicProofPage> {
       ),
     );
   }
+
+  String _formatDate(DateTime date) {
+    final utcDate = date.toUtc();
+    final month = utcDate.month.toString().padLeft(2, '0');
+    final day = utcDate.day.toString().padLeft(2, '0');
+    return '${utcDate.year}-$month-$day';
+  }
+
+  String _proctoringModeLabel(String mode) => switch (mode) {
+    'camera_and_tab' => 'Camera + tab monitoring',
+    'tab_only' => 'Tab monitoring only',
+    _ => mode,
+  };
 }
