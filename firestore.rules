@@ -80,6 +80,43 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /projectVivas/{uid}/attempts/{attemptId} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (
+              isHr()
+              && get(
+                /databases/$(database)/documents/users/$(uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create: if isStudent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'projectLink',
+            'score',
+            'date'
+          ])
+          && request.resource.data.keys().hasAll([
+            'projectLink',
+            'score',
+            'date'
+          ])
+          && request.resource.data.projectLink is string
+          && request.resource.data.projectLink.size() <= 500
+          && request.resource.data.projectLink.matches(
+            '^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+          )
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 100
+          && request.resource.data.date == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn()
           && (

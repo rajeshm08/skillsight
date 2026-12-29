@@ -218,6 +218,90 @@ test('growth history is immutable and visible only to its owner or visible-stude
   await assertFails(deleteDoc(attemptRef));
 });
 
+test('Project Viva results contain only scores and are visible to opted-in HR', async () => {
+  const runId = randomUUID();
+  const studentId = `viva-student-${runId}`;
+  const hiddenStudentId = `viva-hidden-${runId}`;
+  const otherStudentId = `viva-other-${runId}`;
+  const hrId = `viva-hr-${runId}`;
+  const projectLink = 'https://github.com/octocat/hello-world';
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', otherStudentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const hiddenDb = environment.authenticatedContext(hiddenStudentId).firestore();
+  const otherDb = environment.authenticatedContext(otherStudentId).firestore();
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const vivaRef = doc(
+    studentDb,
+    'projectVivas',
+    studentId,
+    'attempts',
+    randomUUID(),
+  );
+
+  await assertSucceeds(
+    setDoc(vivaRef, {
+      projectLink,
+      score: 76,
+      date: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(getDoc(vivaRef));
+  await assertSucceeds(
+    getDocs(collection(studentDb, 'projectVivas', studentId, 'attempts')),
+  );
+  await assertSucceeds(
+    getDocs(collection(hrDb, 'projectVivas', studentId, 'attempts')),
+  );
+  await assertFails(
+    getDocs(collection(hrDb, 'projectVivas', hiddenStudentId, 'attempts')),
+  );
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'projectVivas', studentId, 'attempts', randomUUID()),
+      { projectLink, score: 76, date: serverTimestamp() },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(studentDb, 'projectVivas', studentId, 'attempts', randomUUID()),
+      {
+        projectLink: 'https://example.com/not-a-repository',
+        score: 76,
+        date: serverTimestamp(),
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(studentDb, 'projectVivas', studentId, 'attempts', randomUUID()),
+      {
+        projectLink,
+        score: 76,
+        date: serverTimestamp(),
+        answers: ['private answer'],
+      },
+    ),
+  );
+  await assertFails(deleteDoc(vivaRef));
+});
+
 test('project posts and interest are restricted to HR and visible students', async () => {
   const runId = randomUUID();
   const hrId = `projects-hr-${runId}`;

@@ -11,6 +11,8 @@ import '../../services/user_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
+import '../../widgets/project_viva_badges.dart';
+import 'project_viva_page.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, required this.user});
@@ -339,22 +341,38 @@ class _ProfilePageState extends State<ProfilePage> {
               : Column(
                   children: user.projects
                       .map(
-                        (project) => Card(
-                          child: ListTile(
-                            title: Text(project.title),
-                            subtitle: Text('${project.desc}\n${project.link}'),
-                            trailing: project.source == 'github'
-                                ? const Chip(
-                                    label: Text('Imported from GitHub'),
-                                  )
-                                : null,
-                            isThreeLine: true,
-                          ),
+                        (project) => Column(
+                          children: [
+                            Card(
+                              child: ListTile(
+                                title: Text(project.title),
+                                subtitle: Text(
+                                  '${project.desc}\n${project.link}',
+                                ),
+                                trailing: project.source == 'github'
+                                    ? const Chip(
+                                        label: Text('Imported from GitHub'),
+                                      )
+                                    : null,
+                                isThreeLine: true,
+                              ),
+                            ),
+                            if (project.source == 'github')
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton.icon(
+                                  onPressed: () => _openProjectViva(project),
+                                  icon: const Icon(Icons.quiz_outlined),
+                                  label: const Text('Take viva'),
+                                ),
+                              ),
+                          ],
                         ),
                       )
                       .toList(),
                 ),
         ),
+        ProjectVivaBadges(uid: user.uid, projects: user.projects),
         const SizedBox(height: 24),
         SectionCard(
           title: 'Interests',
@@ -573,6 +591,12 @@ class _ProfilePageState extends State<ProfilePage> {
                       Wrap(
                         spacing: 8,
                         children: [
+                          if (project.source == 'github')
+                            TextButton.icon(
+                              onPressed: () => _openProjectViva(project),
+                              icon: const Icon(Icons.quiz_outlined),
+                              label: const Text('Take viva'),
+                            ),
                           TextButton.icon(
                             onPressed: () => _editProject(project),
                             icon: const Icon(Icons.edit_outlined),
@@ -913,6 +937,14 @@ class _ProfilePageState extends State<ProfilePage> {
         }
       }
     });
+  }
+
+  void _openProjectViva(UserProject project) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProjectVivaPage(project: project),
+      ),
+    );
   }
 }
 

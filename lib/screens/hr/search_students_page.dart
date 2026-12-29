@@ -12,6 +12,7 @@ import '../../models/test_result.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/growth_timeline.dart';
 import '../../widgets/page_state.dart';
+import '../../widgets/project_viva_badges.dart';
 import '../../widgets/proof_card.dart';
 
 class SearchStudentsPage extends StatefulWidget {
@@ -378,6 +379,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                     .toList(),
               ),
             ),
+          ProjectVivaBadges(
+            uid: widget.student.uid,
+            projects: widget.student.projects,
+          ),
           const SizedBox(height: 16),
           if (widget.student.verifiedSkills.isEmpty)
             const EmptyState(message: 'No verified skills or Proof Cards yet.')
