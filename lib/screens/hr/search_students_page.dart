@@ -13,6 +13,7 @@ import '../../widgets/app_widgets.dart';
 import '../../widgets/achievement_proof_section.dart';
 import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
+import '../../widgets/hr_student_insights.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/project_viva_badges.dart';
 import '../../widgets/proof_card.dart';
@@ -334,6 +335,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          HrStudentInsights(student: widget.student),
           const SizedBox(height: 16),
           GrowthTimeline(uid: widget.student.uid),
           const SizedBox(height: 16),
