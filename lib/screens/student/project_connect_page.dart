@@ -3,6 +3,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/company_challenge.dart';
 import '../../domain/project_matching.dart';
 import '../../models/app_user.dart';
 import '../../models/project.dart';
@@ -142,6 +143,10 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
             ),
             const SizedBox(height: 16),
             Text(widget.project.description),
+            if (widget.project.isChallenge) ...[
+              const SizedBox(height: 8),
+              const Chip(label: Text('Company Challenge')),
+            ],
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
@@ -205,9 +210,174 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
                 );
               },
             ),
+            if (widget.project.isChallenge) ...[
+              const SizedBox(height: 12),
+              _StudentChallengeSubmission(
+                project: widget.project,
+                user: widget.user,
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StudentChallengeSubmission extends StatefulWidget {
+  const _StudentChallengeSubmission({
+    required this.project,
+    required this.user,
+  });
+
+  final Project project;
+  final AppUser user;
+
+  @override
+  State<_StudentChallengeSubmission> createState() =>
+      _StudentChallengeSubmissionState();
+}
+
+class _StudentChallengeSubmissionState
+    extends State<_StudentChallengeSubmission> {
+  final _explanationController = TextEditingController();
+  final _repoLinkController = TextEditingController();
+  bool _isSaving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _explanationController.dispose();
+    _repoLinkController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+    try {
+      await ProjectService().submitChallenge(
+        projectId: widget.project.id,
+        explanation: _explanationController.text,
+        repoLink: _repoLinkController.text,
+      );
+    } catch (error, stackTrace) {
+      logPageError('Company Challenge submission', error, stackTrace);
+      if (mounted) {
+        setState(() {
+          _error = error is StateError || error is FormatException
+              ? error.toString().replaceFirst('Bad state: ', '')
+              : 'Unable to submit this challenge.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: ProjectService().watchChallengeSubmission(widget.project.id),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          logPageError(
+            'Company Challenge submission status',
+            snapshot.error!,
+            snapshot.stackTrace,
+          );
+          return const ErrorState(
+            message: 'Unable to load your challenge submission status.',
+          );
+        }
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const LinearProgressIndicator();
+        }
+        final document = snapshot.data;
+        if (document?.exists == true) {
+          try {
+            final submission = ChallengeSubmission.fromMap(document!.data()!);
+            return SectionCard(
+              title: 'Challenge submission',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Chip(
+                    label: Text(
+                      submission.reviewStatus ?? 'Submitted · one-time',
+                    ),
+                  ),
+                  Text(submission.explanation),
+                  const SizedBox(height: 8),
+                  SelectableText(submission.repoLink),
+                ],
+              ),
+            );
+          } on FormatException catch (error, stackTrace) {
+            logPageError(
+              'Company Challenge submission data',
+              error,
+              stackTrace,
+            );
+            return const ErrorState(
+              message: 'Your challenge submission contains invalid data.',
+            );
+          }
+        }
+
+        return SectionCard(
+          title: 'Submit challenge once',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!widget.user.hrVisible)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Turn on HR visibility in Profile to submit. HR will only '
+                    'see this submission while visibility is on.',
+                  ),
+                ),
+              TextField(
+                controller: _explanationController,
+                maxLength: 1000,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Short explanation',
+                  hintText: 'What would you build or contribute?',
+                ),
+              ),
+              TextField(
+                controller: _repoLinkController,
+                maxLength: 500,
+                decoration: const InputDecoration(
+                  labelText: 'Public GitHub repository URL',
+                  hintText: 'https://github.com/owner/repository',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: !widget.user.hrVisible || _isSaving ? null : _submit,
+                child: Text(_isSaving ? 'Submitting...' : 'Submit once'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

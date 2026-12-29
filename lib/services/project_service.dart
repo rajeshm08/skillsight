@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import '../domain/company_challenge.dart';
 import '../models/project.dart';
 
 class ProjectService {
@@ -73,11 +74,33 @@ class ProjectService {
         .snapshots();
   }
 
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchChallengeSubmission(
+    String projectId,
+  ) {
+    final uid = _requireUid();
+    return _projects
+        .doc(projectId)
+        .collection('challengeSubmissions')
+        .doc(uid)
+        .snapshots();
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchChallengeSubmissions(
+    String projectId,
+  ) {
+    return _projects
+        .doc(projectId)
+        .collection('challengeSubmissions')
+        .where('studentVisible', isEqualTo: true)
+        .snapshots();
+  }
+
   Future<void> createProject({
     required String title,
     required String description,
     required List<String> requiredSkills,
     required DateTime deadline,
+    bool isChallenge = false,
   }) async {
     final uid = _requireUid();
     final cleanTitle = title.trim();
@@ -102,7 +125,81 @@ class ProjectService {
       'requiredSkills': skills,
       'deadline': Timestamp.fromDate(deadline),
       'createdAt': FieldValue.serverTimestamp(),
+      'isChallenge': isChallenge,
     });
+  }
+
+  Future<void> setProjectChallenge({
+    required String projectId,
+    required bool isChallenge,
+  }) async {
+    _requireUid();
+    await _projects.doc(projectId).update({'isChallenge': isChallenge});
+  }
+
+  Future<void> submitChallenge({
+    required String projectId,
+    required String explanation,
+    required String repoLink,
+  }) async {
+    final uid = _requireUid();
+    final cleanExplanation = explanation.trim();
+    final cleanRepoLink = repoLink.trim();
+    if (cleanExplanation.length < 10 ||
+        cleanExplanation.length > 1000 ||
+        !isValidPublicChallengeRepoLink(cleanRepoLink)) {
+      throw const FormatException(
+        'Enter a short explanation and a public GitHub repository URL.',
+      );
+    }
+
+    final profile = await _firestore.collection('users').doc(uid).get();
+    if (profile.data()?['hrVisible'] != true) {
+      throw StateError(
+        'Turn on HR visibility in Profile before submitting a challenge.',
+      );
+    }
+    final projectDocument = await _projects.doc(projectId).get();
+    final project = Project.tryFromMap(projectDocument.data(), projectId);
+    if (project == null ||
+        !project.isChallenge ||
+        !project.deadline.isAfter(DateTime.now())) {
+      throw StateError('This challenge is no longer open for submissions.');
+    }
+
+    final submission = _projects
+        .doc(projectId)
+        .collection('challengeSubmissions')
+        .doc(uid);
+    if ((await submission.get()).exists) {
+      throw StateError('You have already submitted this challenge.');
+    }
+    await submission.set(<String, dynamic>{
+      'studentId': uid,
+      'studentVisible': true,
+      'explanation': cleanExplanation,
+      'repoLink': cleanRepoLink,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> reviewChallengeSubmission({
+    required String projectId,
+    required String studentId,
+    required String status,
+  }) async {
+    _requireUid();
+    if (status != 'Reviewed' && status != 'Shortlisted') {
+      throw ArgumentError.value(status, 'status', 'Unsupported review status.');
+    }
+    await _projects
+        .doc(projectId)
+        .collection('challengeSubmissions')
+        .doc(studentId)
+        .update({
+          'reviewStatus': status,
+          'reviewedAt': FieldValue.serverTimestamp(),
+        });
   }
 
   Future<void> expressInterest(String projectId) async {

@@ -38,7 +38,7 @@ void main() {
   test('skill items include result metadata but no answers or code', () {
     const item = SkillPassportItem(
       section: 'skills',
-      sourceId: 'student_python',
+      sourceId: 'python',
       skill: 'Python',
       score: 82,
       level: 'Strong',

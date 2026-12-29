@@ -461,7 +461,8 @@ service cloud.firestore {
     }
 
     function validPassportSkillItem(ownerUid, data) {
-      let resultPath = /databases/$(database)/documents/testResults/$(data.sourceId);
+      let resultId = ownerUid + '_' + data.sourceId;
+      let resultPath = /databases/$(database)/documents/testResults/$(resultId);
       let profilePath = /databases/$(database)/documents/users/$(ownerUid);
       return data.keys().hasOnly([
             'section',
@@ -480,7 +481,7 @@ service cloud.firestore {
             'method'
           ])
           && data.sourceId is string
-          && validTestResultId(data.sourceId, data.skill)
+          && validTestResultId(resultId, data.skill)
           && exists(resultPath)
           && data.score is int
           && data.score >= 0
@@ -696,6 +697,9 @@ service cloud.firestore {
           && request.resource.data.resultId is string
           && request.resource.data.resultId.size() > 0
           && request.resource.data.resultId.size() <= 200
+          && !exists(
+            /databases/$(database)/documents/publicProofs/$(proofId)
+          )
           && existsAfter(
             /databases/$(database)/documents/publicProofs/$(proofId)
           )
@@ -789,6 +793,9 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['sections'])
           && request.resource.data.keys().hasAll(['sections'])
           && validPassportSections(request.resource.data.sections)
+          && !exists(
+            /databases/$(database)/documents/publicPassports/$(passportId)
+          )
           && existsAfter(
             /databases/$(database)/documents/publicPassports/$(passportId)
           )
@@ -849,7 +856,8 @@ service cloud.firestore {
             'description',
             'requiredSkills',
             'deadline',
-            'createdAt'
+            'createdAt',
+            'isChallenge'
           ])
           && request.resource.data.keys().hasAll([
             'hrId',
@@ -871,9 +879,19 @@ service cloud.firestore {
           && request.resource.data.requiredSkills.size() <= 11
           && request.resource.data.deadline is timestamp
           && request.resource.data.deadline > request.time
+          && (
+            !('isChallenge' in request.resource.data)
+            || request.resource.data.isChallenge is bool
+          )
           && request.resource.data.createdAt == request.time;
 
-      allow update, delete: if false;
+      allow update: if isHr()
+          && resource.data.hrId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['isChallenge'])
+          && request.resource.data.isChallenge is bool;
+
+      allow delete: if false;
 
       match /interests/{interestId} {
         allow read: if (
@@ -913,6 +931,82 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isStudent()
             && resource.data.studentId == request.auth.uid;
+      }
+
+      match /challengeSubmissions/{studentId} {
+        allow read: if (
+            isStudent()
+            && studentId == request.auth.uid
+          )
+          || (
+            isHr()
+            && resource.data.studentVisible == true
+            && get(
+              /databases/$(database)/documents/users/$(studentId)
+            ).data.hrVisible == true
+            && get(
+              /databases/$(database)/documents/projects/$(projectId)
+            ).data.hrId == request.auth.uid
+          );
+
+        allow create: if isStudent()
+            && studentId == request.auth.uid
+            && request.resource.data.keys().hasOnly([
+              'studentId',
+              'studentVisible',
+              'explanation',
+              'repoLink',
+              'createdAt'
+            ])
+            && request.resource.data.keys().hasAll([
+              'studentId',
+              'studentVisible',
+              'explanation',
+              'repoLink',
+              'createdAt'
+            ])
+            && request.resource.data.studentId == request.auth.uid
+            && request.resource.data.studentVisible == true
+            && request.resource.data.explanation is string
+            && request.resource.data.explanation.size() >= 10
+            && request.resource.data.explanation.size() <= 1000
+            && request.resource.data.repoLink is string
+            && request.resource.data.repoLink.size() <= 500
+            && request.resource.data.repoLink.matches(
+              '^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+            )
+            && request.resource.data.createdAt == request.time
+            && get(
+              /databases/$(database)/documents/users/$(request.auth.uid)
+            ).data.hrVisible == true
+            && get(
+              /databases/$(database)/documents/projects/$(projectId)
+            ).data.isChallenge == true
+            && get(
+              /databases/$(database)/documents/projects/$(projectId)
+            ).data.deadline > request.time;
+
+        allow update: if isHr()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['reviewStatus', 'reviewedAt'])
+            && request.resource.data.studentId == resource.data.studentId
+            && request.resource.data.studentVisible == true
+            && request.resource.data.explanation == resource.data.explanation
+            && request.resource.data.repoLink == resource.data.repoLink
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.reviewStatus in [
+              'Reviewed',
+              'Shortlisted'
+            ]
+            && request.resource.data.reviewedAt == request.time
+            && get(
+              /databases/$(database)/documents/projects/$(projectId)
+            ).data.hrId == request.auth.uid
+            && get(
+              /databases/$(database)/documents/users/$(resource.data.studentId)
+            ).data.hrVisible == true;
+
+        allow delete: if false;
       }
     }
 

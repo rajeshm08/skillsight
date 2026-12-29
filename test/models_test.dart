@@ -299,12 +299,14 @@ void main() {
         'description': 'Build a small feature.',
         'requiredSkills': ['JavaScript', 'SQL'],
         'deadline': deadline,
+        'isChallenge': true,
       }, 'project-1');
 
       expect(project.id, 'project-1');
       expect(project.hrId, 'hr-1');
       expect(project.requiredSkills, ['JavaScript', 'SQL']);
       expect(project.deadline, deadline);
+      expect(project.isChallenge, isTrue);
     });
 
     test('reads legacy listings with optional fields missing', () {
@@ -319,6 +321,7 @@ void main() {
       expect(project.description, isEmpty);
       expect(project.requiredSkills, isEmpty);
       expect(project.deadline, deadline);
+      expect(project.isChallenge, isFalse);
     });
 
     test('excludes legacy records without a usable title or deadline', () {

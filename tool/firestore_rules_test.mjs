@@ -19,6 +19,7 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
@@ -775,6 +776,163 @@ test('project posts and interest are restricted to HR and visible students', asy
   await assertFails(deleteDoc(hrInterest));
 });
 
+test('Company Challenge submissions are one-time and HR-reviewed', async () => {
+  const runId = randomUUID();
+  const hrId = `challenge-hr-${runId}`;
+  const otherHrId = `challenge-other-hr-${runId}`;
+  const studentId = `challenge-student-${runId}`;
+  const hiddenStudentId = `challenge-hidden-${runId}`;
+  const projectId = `challenge-project-${runId}`;
+  const deadline = Timestamp.fromDate(
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  );
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+    await setDoc(doc(db, 'users', otherHrId), { role: 'hr' });
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'projects', projectId), {
+      hrId,
+      title: 'Challenge project',
+      description: 'Design and implement a useful feature.',
+      requiredSkills: ['JavaScript'],
+      deadline,
+      createdAt: Timestamp.now(),
+      isChallenge: true,
+    });
+  });
+
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const otherHrDb = environment.authenticatedContext(otherHrId).firestore();
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const hiddenDb = environment.authenticatedContext(hiddenStudentId).firestore();
+  const hrProject = doc(hrDb, 'projects', projectId);
+  await assertSucceeds(updateDoc(hrProject, { isChallenge: false }));
+  await assertFails(
+    updateDoc(doc(otherHrDb, 'projects', projectId), { isChallenge: false }),
+  );
+  await assertFails(updateDoc(hrProject, { title: 'Unauthorized title edit' }));
+  await assertSucceeds(updateDoc(hrProject, { isChallenge: true }));
+  const submission = doc(
+    studentDb,
+    'projects',
+    projectId,
+    'challengeSubmissions',
+    studentId,
+  );
+  const submissionData = {
+    studentId,
+    studentVisible: true,
+    explanation: 'I would build a validated, accessible project dashboard.',
+    repoLink: 'https://github.com/student/challenge-project',
+    createdAt: serverTimestamp(),
+  };
+  await assertSucceeds(setDoc(submission, submissionData));
+  await assertFails(setDoc(submission, submissionData));
+  await assertFails(
+    setDoc(
+      doc(
+        hiddenDb,
+        'projects',
+        projectId,
+        'challengeSubmissions',
+        hiddenStudentId,
+      ),
+      {
+        studentId: hiddenStudentId,
+        studentVisible: true,
+        explanation: 'I would build a validated, accessible project dashboard.',
+        repoLink: 'https://github.com/hidden/challenge-project',
+        createdAt: serverTimestamp(),
+      },
+    ),
+  );
+
+  await assertSucceeds(getDoc(submission));
+  const hrSubmission = doc(
+    hrDb,
+    'projects',
+    projectId,
+    'challengeSubmissions',
+    studentId,
+  );
+  await assertSucceeds(getDoc(hrSubmission));
+  await assertFails(
+    getDoc(
+      doc(
+        otherHrDb,
+        'projects',
+        projectId,
+        'challengeSubmissions',
+        studentId,
+      ),
+    ),
+  );
+  await assertSucceeds(
+    updateDoc(hrSubmission, {
+      reviewStatus: 'Reviewed',
+      reviewedAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    updateDoc(hrSubmission, {
+      explanation: 'Changed after submission.',
+      reviewStatus: 'Shortlisted',
+      reviewedAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    updateDoc(submission, {
+      reviewStatus: 'Shortlisted',
+      reviewedAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    updateDoc(
+      doc(
+        otherHrDb,
+        'projects',
+        projectId,
+        'challengeSubmissions',
+        studentId,
+      ),
+      {
+        reviewStatus: 'Shortlisted',
+        reviewedAt: serverTimestamp(),
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(studentDb, 'projects', projectId, 'interests', studentId),
+      {
+        studentId,
+        studentVisible: true,
+        explanation: 'I would build a validated, accessible project dashboard.',
+        repoLink: 'https://github.com/student/challenge-project',
+        createdAt: serverTimestamp(),
+      },
+      { merge: true },
+    ),
+  );
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), 'users', studentId), {
+      hrVisible: false,
+    });
+  });
+  await assertSucceeds(getDoc(submission));
+  await assertFails(getDoc(hrSubmission));
+});
+
 test('public Proof Cards allow only public get and owner create or delete', async () => {
   const runId = randomUUID();
   const ownerUid = `proof-owner-${runId}`;
@@ -877,6 +1035,19 @@ test('public Proof Cards allow only public get and owner create or delete', asyn
   );
   await assertFails(getDocs(collection(ownerDb, 'publicProofs')));
   await assertFails(getDocs(collection(publicDb, 'publicProofs')));
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'publicProofOwners', otherUid, 'proofs', proofId),
+      { resultId: `${otherUid}_python` },
+    ),
+  );
+  const claimBatch = writeBatch(otherDb);
+  claimBatch.set(
+    doc(otherDb, 'publicProofOwners', otherUid, 'proofs', proofId),
+    { resultId: `${otherUid}_python` },
+  );
+  claimBatch.delete(doc(otherDb, 'publicProofs', proofId));
+  await assertFails(claimBatch.commit());
   await assertFails(
     getDocs(collection(otherDb, 'publicProofOwners', ownerUid, 'proofs')),
   );
@@ -1075,7 +1246,7 @@ test('public Skill Passports expose only selected, source-backed sections', asyn
   await assertSucceeds(
     setDoc(itemRefs[0], {
       section: 'skills',
-      sourceId: resultId,
+      sourceId: 'python',
       skill: 'Python',
       score: 82,
       level: 'Strong',
@@ -1124,6 +1295,24 @@ test('public Skill Passports expose only selected, source-backed sections', asyn
     ),
   );
   assert.equal(publicItems.size, 4);
+  await assertFails(
+    setDoc(
+      doc(otherDb, 'publicPassportOwners', otherUid, 'passports', passportId),
+      { sections },
+    ),
+  );
+  const claimPassportBatch = writeBatch(otherDb);
+  claimPassportBatch.set(
+    doc(otherDb, 'publicPassportOwners', otherUid, 'passports', passportId),
+    { sections },
+  );
+  claimPassportBatch.delete(doc(otherDb, 'publicPassports', passportId));
+  await assertFails(claimPassportBatch.commit());
+  const publicSkillItem = publicItems.docs.find(
+    (item) => item.data().section === 'skills',
+  );
+  assert.equal(publicSkillItem.data().sourceId, 'python');
+  assert.equal(publicSkillItem.data().sourceId.includes(ownerUid), false);
   assert.equal(
     publicItems.docs.some((item) =>
       Object.keys(item.data()).some((key) =>

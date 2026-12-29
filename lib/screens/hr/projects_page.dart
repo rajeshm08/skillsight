@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/skills.dart';
+import '../../domain/company_challenge.dart';
 import '../../models/app_user.dart';
 import '../../models/project.dart';
 import '../../models/test_result.dart';
@@ -98,6 +99,7 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
   final Set<String> _requiredSkills = <String>{};
   late DateTime _deadline;
   bool _isSaving = false;
+  bool _isChallenge = false;
   String? _error;
 
   @override
@@ -161,6 +163,7 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
         description: _descriptionController.text,
         requiredSkills: _requiredSkills.toList(),
         deadline: _deadline,
+        isChallenge: _isChallenge,
       );
       if (mounted) {
         Navigator.of(context).pop(true);
@@ -243,6 +246,19 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
                     );
                   }).toList(),
                 ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _isChallenge,
+                  title: const Text('Company Challenge'),
+                  subtitle: const Text(
+                    'Let visible students submit an explanation and public repo.',
+                  ),
+                  onChanged: _isSaving
+                      ? null
+                      : (value) => setState(() {
+                          _isChallenge = value == true;
+                        }),
+                ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   key: const ValueKey('project-deadline'),
@@ -306,6 +322,9 @@ class _HrProjectCard extends StatelessWidget {
                 .map((skill) => Chip(label: Text(skill)))
                 .toList(),
           ),
+          const SizedBox(height: 8),
+          if (project.isChallenge) const Chip(label: Text('Company Challenge')),
+          _ProjectChallengeToggle(project: project),
           const SizedBox(height: 12),
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: ProjectService().watchInterestedStudents(project.id),
@@ -346,8 +365,257 @@ class _HrProjectCard extends StatelessWidget {
               );
             },
           ),
+          if (project.isChallenge) ...[
+            const SizedBox(height: 12),
+            _ChallengeSubmissions(project: project),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _ProjectChallengeToggle extends StatefulWidget {
+  const _ProjectChallengeToggle({required this.project});
+
+  final Project project;
+
+  @override
+  State<_ProjectChallengeToggle> createState() =>
+      _ProjectChallengeToggleState();
+}
+
+class _ProjectChallengeToggleState extends State<_ProjectChallengeToggle> {
+  bool _isSaving = false;
+  String? _error;
+
+  Future<void> _setChallenge(bool value) async {
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+    try {
+      await ProjectService().setProjectChallenge(
+        projectId: widget.project.id,
+        isChallenge: value,
+      );
+    } catch (error, stackTrace) {
+      logPageError('Update company challenge', error, stackTrace);
+      if (mounted) {
+        setState(() {
+          _error = 'Unable to update this project challenge.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Accept challenge submissions'),
+          value: widget.project.isChallenge,
+          onChanged: _isSaving ? null : _setChallenge,
+        ),
+        if (_error != null)
+          Text(
+            _error!,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+      ],
+    );
+  }
+}
+
+class _ChallengeSubmissions extends StatelessWidget {
+  const _ChallengeSubmissions({required this.project});
+
+  final Project project;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: ProjectService().watchChallengeSubmissions(project.id),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const LinearProgressIndicator();
+        }
+        if (snapshot.hasError) {
+          logPageError(
+            'Company Challenge submissions',
+            snapshot.error!,
+            snapshot.stackTrace,
+          );
+          return const ErrorState(
+            message: 'Unable to load challenge submissions.',
+          );
+        }
+        final submissions = <(String, ChallengeSubmission)>[];
+        try {
+          for (final document in snapshot.data?.docs ?? []) {
+            submissions.add((
+              document.id,
+              ChallengeSubmission.fromMap(document.data()),
+            ));
+          }
+        } on FormatException catch (error, stackTrace) {
+          logPageError('Company Challenge submission data', error, stackTrace);
+          return const ErrorState(
+            message: 'A challenge submission contains invalid data.',
+          );
+        }
+        if (submissions.isEmpty) {
+          return const Text('No challenge submissions yet.');
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Challenge submissions (${submissions.length})',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final submission in submissions)
+              _ChallengeReviewCard(
+                projectId: project.id,
+                studentId: submission.$1,
+                submission: submission.$2,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ChallengeReviewCard extends StatefulWidget {
+  const _ChallengeReviewCard({
+    required this.projectId,
+    required this.studentId,
+    required this.submission,
+  });
+
+  final String projectId;
+  final String studentId;
+  final ChallengeSubmission submission;
+
+  @override
+  State<_ChallengeReviewCard> createState() => _ChallengeReviewCardState();
+}
+
+class _ChallengeReviewCardState extends State<_ChallengeReviewCard> {
+  bool _isSaving = false;
+  String? _error;
+
+  Future<void> _mark(String status) async {
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+    try {
+      await ProjectService().reviewChallengeSubmission(
+        projectId: widget.projectId,
+        studentId: widget.studentId,
+        status: status,
+      );
+    } catch (error, stackTrace) {
+      logPageError('Review Company Challenge', error, stackTrace);
+      if (mounted) {
+        setState(() {
+          _error = 'Unable to save the challenge review.';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.studentId)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const PageLoading();
+        }
+        if (snapshot.hasError) {
+          logPageError(
+            'Company Challenge student profile',
+            snapshot.error!,
+            snapshot.stackTrace,
+          );
+          return const ErrorState(message: 'Student profile is unavailable.');
+        }
+        final document = snapshot.data;
+        final data = document?.data();
+        if (document == null ||
+            !document.exists ||
+            data?['hrVisible'] != true) {
+          return const EmptyState(
+            message: 'Student details are unavailable; HR visibility is off.',
+          );
+        }
+        final student = AppUser.fromMap(data, widget.studentId);
+        final status = widget.submission.reviewStatus;
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SectionCard(
+            title: student.name.isEmpty ? student.uid : student.name,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.submission.explanation),
+                const SizedBox(height: 8),
+                SelectableText(widget.submission.repoLink),
+                const SizedBox(height: 8),
+                Chip(label: Text(status ?? 'Submitted')),
+                if (_error != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _isSaving || status == 'Reviewed'
+                          ? null
+                          : () => _mark('Reviewed'),
+                      child: const Text('Mark Reviewed'),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: _isSaving || status == 'Shortlisted'
+                          ? null
+                          : () => _mark('Shortlisted'),
+                      child: const Text('Shortlist'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

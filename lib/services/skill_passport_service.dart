@@ -82,13 +82,8 @@ class SkillPassportService {
     await createBatch.commit();
 
     try {
-      for (var start = 0; start < items.length; start += 400) {
-        final batch = _firestore.batch();
-        final end = (start + 400).clamp(0, items.length);
-        for (final item in items.sublist(start, end)) {
-          batch.set(publicReference.collection('items').doc(), item.toMap());
-        }
-        await batch.commit();
+      for (final item in items) {
+        await publicReference.collection('items').add(item.toMap());
       }
     } catch (error) {
       await _deletePassport(ownerUid, publicReference.id);
@@ -170,7 +165,7 @@ class SkillPassportService {
       items.add(
         SkillPassportItem(
           section: 'skills',
-          sourceId: resultId,
+          sourceId: resultId.substring(ownerUid.length + 1),
           skill: skill,
           score: result.total,
           level: result.level,

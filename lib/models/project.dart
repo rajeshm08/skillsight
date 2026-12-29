@@ -8,6 +8,7 @@ class Project {
     required this.description,
     required this.requiredSkills,
     required this.deadline,
+    this.isChallenge = false,
   });
 
   final String id;
@@ -16,6 +17,7 @@ class Project {
   final String description;
   final List<String> requiredSkills;
   final DateTime deadline;
+  final bool isChallenge;
 
   factory Project.fromMap(Map<String, dynamic>? map, String id) {
     final project = tryFromMap(map, id);
@@ -48,6 +50,7 @@ class Project {
           ? rawSkills.whereType<String>().toList()
           : <String>[],
       deadline: deadline,
+      isChallenge: map['isChallenge'] == true,
     );
   }
 
