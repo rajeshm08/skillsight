@@ -244,11 +244,30 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
             : ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  const PageHeader(
-                    title: 'Build your resume',
-                    subtitle:
-                        'Choose saved details to include. Nothing is added '
-                        'unless it is already in your profile or you write it.',
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 24),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppColors.sidebar,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Build your resume',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(color: AppColors.onPrimary),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Choose saved details to include. Nothing is added '
+                          'unless it is already in your profile or you write it.',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: AppColors.sidebarText),
+                        ),
+                      ],
+                    ),
                   ),
                   SectionCard(
                     title: 'Summary',
@@ -291,7 +310,7 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
                   if (_downloadError != null) ...[
                     Text(
                       _downloadError!,
-                      style: TextStyle(
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.error,
                       ),
                     ),
@@ -343,7 +362,11 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
               title: Text(item.title),
               subtitle: item.details.isEmpty
                   ? null
-                  : Text(item.details.join('\n')),
+                  : Text(
+                      item.details.join('\n'),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
               secondary: item.badge == null
                   ? null
                   : Chip(label: Text(item.badge!)),
@@ -357,44 +380,75 @@ class _ResumeBuilderPageState extends State<ResumeBuilderPage> {
 
   Widget _previewCard() {
     final sections = _previewSections;
-    return SectionCard(
-      title: 'Preview',
-      child: sections.isEmpty
-          ? const Text('Select profile items or write a summary to preview.')
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final section in sections) ...[
-                  Text(
-                    section.title,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: AppColors.primary),
-                  ),
-                  const SizedBox(height: 8),
-                  for (final item in section.items) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          item.title,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
-                        ),
-                        if (item.badge != null) Chip(label: Text(item.badge!)),
-                      ],
-                    ),
-                    for (final detail in item.details) Text(detail),
-                    if (item.qrData != null) ...[
-                      const SizedBox(height: 8),
-                      QrImageView(data: item.qrData!, size: 112),
-                    ],
-                    const SizedBox(height: 12),
-                  ],
-                ],
-              ],
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            color: AppColors.activeSidebar,
+            child: Text(
+              'Preview',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: AppColors.onPrimary),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: sections.isEmpty
+                ? const Text(
+                    'Select profile items or write a summary to preview.',
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (
+                        var sectionIndex = 0;
+                        sectionIndex < sections.length;
+                        sectionIndex++
+                      ) ...[
+                        if (sectionIndex > 0) const Divider(height: 28),
+                        Text(
+                          sections[sectionIndex].title,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(color: AppColors.primary),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final item in sections[sectionIndex].items) ...[
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                item.title,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              if (item.badge != null)
+                                Chip(label: Text(item.badge!)),
+                            ],
+                          ),
+                          for (final detail in item.details)
+                            Text(
+                              detail,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.muted),
+                            ),
+                          if (item.qrData != null) ...[
+                            const SizedBox(height: 8),
+                            QrImageView(data: item.qrData!, size: 112),
+                          ],
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
