@@ -153,11 +153,14 @@ class _StudentHomePageState extends State<StudentHomePage> {
             return ListView(
               padding: EdgeInsets.all(compact ? 16 : 24),
               children: [
-                _buildHero(context, user, completion),
+                _buildHero(
+                  context,
+                  user,
+                  completion,
+                  _buildTodayStep(context, user),
+                ),
                 const SizedBox(height: 16),
                 _buildStats(context, completion, verified.length, jobs.length),
-                const SizedBox(height: 16),
-                _buildTodayStep(context, user),
                 const SizedBox(height: 24),
                 dashboard,
               ],
@@ -197,16 +200,13 @@ class _StudentHomePageState extends State<StudentHomePage> {
             snapshot.error!,
             snapshot.stackTrace,
           );
-          return const SectionCard(
-            title: "Today's 1 step",
-            child: ErrorState(message: 'Unable to choose your next step.'),
+          return _todayStepStatus(
+            context,
+            message: 'Unable to choose your next step.',
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SectionCard(
-            title: "Today's 1 step",
-            child: LinearProgressIndicator(),
-          );
+          return _todayStepStatus(context, isLoading: true);
         }
 
         final explainedLinks = <String>{};
@@ -219,11 +219,9 @@ class _StudentHomePageState extends State<StudentHomePage> {
               score is! int ||
               score < 0 ||
               score > 100) {
-            return const SectionCard(
-              title: "Today's 1 step",
-              child: ErrorState(
-                message: 'Project Viva history contains invalid data.',
-              ),
+            return _todayStepStatus(
+              context,
+              message: 'Project Viva history contains invalid data.',
             );
           }
           if (earnsProjectVivaBadge(score)) {
@@ -250,15 +248,33 @@ class _StudentHomePageState extends State<StudentHomePage> {
       TodayStepAction.openJobs => widget.onOpenJobs,
     };
 
-    return SectionCard(
-      title: "Today's 1 step",
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.activeSidebar,
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(step.title, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            "TODAY'S 1 STEP",
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.sidebarText, letterSpacing: 0.8),
+          ),
           const SizedBox(height: 8),
-          Text(step.reason),
-          const SizedBox(height: 12),
+          Text(
+            step.title,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            step.reason,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onPressed,
             icon: const Icon(Icons.arrow_forward),
@@ -269,66 +285,131 @@ class _StudentHomePageState extends State<StudentHomePage> {
     );
   }
 
-  Widget _buildHero(BuildContext context, AppUser user, int completion) {
+  Widget _todayStepStatus(
+    BuildContext context, {
+    String? message,
+    bool isLoading = false,
+  }) {
     return Container(
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F3D3A),
+        color: AppColors.activeSidebar,
         borderRadius: BorderRadius.circular(14),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x16000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "TODAY'S 1 STEP",
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.sidebarText, letterSpacing: 0.8),
           ),
+          const SizedBox(height: 8),
+          if (isLoading)
+            const LinearProgressIndicator(
+              backgroundColor: AppColors.sidebarText,
+              color: AppColors.onPrimary,
+            )
+          else
+            Text(
+              message ?? 'Unable to choose your next step.',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.sidebarText),
+            ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHero(
+    BuildContext context,
+    AppUser user,
+    int completion,
+    Widget todayStep,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
       padding: const EdgeInsets.all(24),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Welcome, ${user.name.isEmpty ? 'Student' : user.name}',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'A clear view of your skills and next career steps.',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Color(0xCCFFFFFF)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          SizedBox(
-            width: 76,
-            height: 76,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox.expand(
-                  child: CircularProgressIndicator(
-                    value: completion / 100,
-                    strokeWidth: 7,
-                    backgroundColor: const Color(0x55FFFFFF),
-                    color: Colors.white,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 440;
+              final greeting = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Welcome, ${user.name.isEmpty ? 'Student' : user.name}',
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(color: AppColors.onPrimary),
                   ),
-                ),
-                Text(
-                  '$completion%',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                  const SizedBox(height: 8),
+                  Text(
+                    'A clear view of your skills and next career steps.',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.sidebarText),
                   ),
+                ],
+              );
+              final readiness = SizedBox(
+                width: 76,
+                height: 76,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: completion / 100,
+                        strokeWidth: 7,
+                        backgroundColor: AppColors.sidebarText.withValues(
+                          alpha: 0.28,
+                        ),
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                    Text(
+                      '$completion%',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+              if (compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: greeting),
+                        const SizedBox(width: 12),
+                        readiness,
+                      ],
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: greeting),
+                  const SizedBox(width: 20),
+                  readiness,
+                ],
+              );
+            },
           ),
+          const SizedBox(height: 22),
+          todayStep,
         ],
       ),
     );
@@ -506,13 +587,18 @@ class _StudentHomePageState extends State<StudentHomePage> {
 
   Widget _buildLearnNext(BuildContext context, String nextSkill) {
     return _HomePanel(
-      color: const Color(0xFFF0F9F8),
-      borderColor: AppColors.primary.withValues(alpha: 0.28),
+      color: AppColors.primarySoft,
+      borderColor: AppColors.primary.withValues(alpha: 0.18),
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Chip(label: Text('LEARN NEXT')),
+          Chip(
+            label: const Text('LEARN NEXT'),
+            backgroundColor: AppColors.primary.withValues(alpha: 0.10),
+            labelStyle: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.primary),
+          ),
           const SizedBox(height: 16),
           Text(nextSkill, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
@@ -520,7 +606,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
             'Build this skill one step at a time with an official guide and a focused project.',
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          OutlinedButton.icon(
             onPressed: widget.onLearnNext,
             icon: const Icon(Icons.arrow_forward),
             label: const Text('Open study guide'),
@@ -636,9 +722,9 @@ class _HomePanel extends StatelessWidget {
       color: color,
       surfaceTintColor: Colors.transparent,
       elevation: 1,
-      shadowColor: const Color(0x12000000),
+      shadowColor: AppColors.shadow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: borderColor),
       ),
       child: Padding(padding: padding, child: child),
@@ -678,8 +764,7 @@ class _HomeJobCardState extends State<_HomeJobCard> {
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF111827)
-                  .withValues(alpha: _hovered ? 0.09 : 0.035),
+              color: AppColors.shadow.withValues(alpha: _hovered ? 0.8 : 0.4),
               blurRadius: _hovered ? 16 : 8,
               offset: Offset(0, _hovered ? 5 : 2),
             ),
@@ -694,7 +779,7 @@ class _HomeJobCardState extends State<_HomeJobCard> {
                 backgroundColor: AppColors.primary.withValues(alpha: 0.10),
                 child: Text(
                   companyInitial,
-                  style: const TextStyle(
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w700,
                   ),

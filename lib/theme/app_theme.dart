@@ -19,6 +19,8 @@ abstract final class AppColors {
   static const border = Color(0xFFE3E1F0);
   static const onPrimary = Color(0xFFFFFFFF);
   static const codeSurface = Color(0xFF171433);
+  static const primarySoft = Color(0xFFF0EEFC);
+  static const shadow = Color(0x0B1C1A33);
 }
 
 abstract final class AppTextStyles {
