@@ -120,10 +120,20 @@ void main() {
       () {
         final selected = selectVivaSourceFiles({
           'tree': [
+            {'type': 'blob', 'path': 'lib/main.dart', 'size': 110},
+            {'type': 'blob', 'path': 'lib/generated/plugin.dart', 'size': 90},
+            {'type': 'blob', 'path': 'lib/model.g.dart', 'size': 70},
+            {'type': 'blob', 'path': 'lib/firebase_options.dart', 'size': 70},
+            {'type': 'blob', 'path': 'lib/build_config.dart', 'size': 70},
+            {'type': 'blob', 'path': 'docs/src/example.dart', 'size': 80},
             {'type': 'blob', 'path': 'main.py', 'size': 80},
             {'type': 'blob', 'path': 'src/app.js', 'size': 120},
             {'type': 'blob', 'path': 'README.md', 'size': 200},
             {'type': 'blob', 'path': 'vendor/library.js', 'size': 400},
+            {'type': 'blob', 'path': 'test/unit.dart', 'size': 80},
+            {'type': 'blob', 'path': 'integration_test/app.dart', 'size': 80},
+            {'type': 'blob', 'path': 'test_driver/driver.dart', 'size': 80},
+            {'type': 'blob', 'path': 'tool/generate.dart', 'size': 80},
             {
               'type': 'blob',
               'path': 'too-large.dart',
@@ -136,13 +146,168 @@ void main() {
         });
 
         expect(selected.map((file) => file.path), [
-          'main.py',
+          'lib/main.dart',
           'src/app.js',
           'src/style.css',
         ]);
         expect(selected, hasLength(maxVivaSourceFiles));
       },
     );
+
+    test('falls back to other source only when app source is unavailable', () {
+      final selected = selectVivaSourceFiles({
+        'tree': [
+          {'type': 'blob', 'path': 'test/helper.py', 'size': 40},
+          {'type': 'blob', 'path': 'config/settings.dart', 'size': 40},
+          {'type': 'blob', 'path': 'main.py', 'size': 80},
+        ],
+      });
+
+      expect(selected.map((file) => file.path), ['main.py']);
+    });
+
+    test('uses exact source lines for how and why questions', () {
+      const source = GitHubSourceFile(
+        path: 'lib/main.dart',
+        content: 'one\ntwo\nthree\nfour\nfive\nsix\nseven',
+      );
+
+      final questions = parseProjectVivaQuestions(
+        [
+          {
+            'focus': 'data_flow',
+            'path': 'lib/main.dart',
+            'startLine': 1,
+            'endLine': 2,
+            'question': 'How does this data move through the function?',
+          },
+          {
+            'focus': 'design_choice',
+            'path': 'lib/main.dart',
+            'startLine': 3,
+            'endLine': 3,
+            'question': 'Why is this branch chosen for the empty case?',
+          },
+          {
+            'focus': 'edge_case',
+            'path': 'lib/main.dart',
+            'startLine': 5,
+            'endLine': 7,
+            'question': 'How does this handle an unexpected input?',
+          },
+        ],
+        [source],
+      );
+
+      expect(questions, hasLength(3));
+      expect(questions.first.codeSnippet, 'one\ntwo');
+      expect(questions.last.codeSnippet, 'five\nsix\nseven');
+    });
+
+    test('rejects questions asking for literal or label recall', () {
+      final source = GitHubSourceFile(
+        path: 'lib/main.dart',
+        content: List<String>.filled(16, 'line').join('\n'),
+      );
+      final response = [
+        {
+          'focus': 'data_flow',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'How would you recall the literal string in this code?',
+        },
+        {
+          'focus': 'design_choice',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 16,
+          'question': 'How does the data flow through this code?',
+        },
+        {
+          'focus': 'edge_case',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'Why was this design choice made?',
+        },
+      ];
+
+      expect(
+        () => parseProjectVivaQuestions(response, [source]),
+        throwsFormatException,
+      );
+    });
+
+    test('requires data-flow, design-choice, and edge-case questions', () {
+      const source = GitHubSourceFile(
+        path: 'lib/main.dart',
+        content: 'return value;',
+      );
+      final response = [
+        {
+          'focus': 'data_flow',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'How does this value reach the caller?',
+        },
+        {
+          'focus': 'data_flow',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'Why does this value reach the caller?',
+        },
+        {
+          'focus': 'edge_case',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'How does this behave for an empty input?',
+        },
+      ];
+
+      expect(
+        () => parseProjectVivaQuestions(response, [source]),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects excerpts longer than 15 lines', () {
+      final source = GitHubSourceFile(
+        path: 'lib/main.dart',
+        content: List<String>.filled(16, 'line').join('\n'),
+      );
+      final response = [
+        {
+          'focus': 'data_flow',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 16,
+          'question': 'How does data flow through this code?',
+        },
+        {
+          'focus': 'design_choice',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'Why is this design useful?',
+        },
+        {
+          'focus': 'edge_case',
+          'path': 'lib/main.dart',
+          'startLine': 1,
+          'endLine': 1,
+          'question': 'How does this handle an empty input?',
+        },
+      ];
+
+      expect(
+        () => parseProjectVivaQuestions(response, [source]),
+        throwsFormatException,
+      );
+    });
 
     test('decodes source and identifies obvious embedded credentials', () {
       const source = 'def add(a, b):\\n    return a + b\\n';

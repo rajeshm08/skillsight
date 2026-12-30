@@ -27,7 +27,7 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
   final _github = const GitHubProjectsService();
   final _ai = AiService();
   List<GitHubSourceFile> _sourceFiles = <GitHubSourceFile>[];
-  List<String> _questions = <String>[];
+  List<ProjectVivaQuestion> _questions = <ProjectVivaQuestion>[];
   List<TextEditingController> _answerControllers = <TextEditingController>[];
   bool _isLoading = true;
   bool _isScoring = false;
@@ -56,9 +56,7 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
     });
     try {
       final files = await _github.fetchProjectSourceFiles(widget.project);
-      final questions = await _ai.generateProjectVivaQuestions(
-        vivaSourcePayload(files),
-      );
+      final questions = await _ai.generateProjectVivaQuestions(files);
       if (!mounted) {
         return;
       }
@@ -80,7 +78,7 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
       }
       setState(() {
         _error = 'Unable to load the project code or viva questions. $error';
-        _questions = <String>[];
+        _questions = <ProjectVivaQuestion>[];
       });
     } finally {
       if (mounted) {
@@ -110,7 +108,7 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
         code: _sourceFiles
             .map((file) => 'File: ${file.path}\n${file.content}')
             .join('\n\n'),
-        questions: _questions,
+        questions: _questions.map((question) => question.question).toList(),
         answers: _answerControllers
             .map((controller) => controller.text.trim())
             .toList(),
@@ -289,7 +287,37 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_questions[index]),
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySoft,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Relevant code · lines '
+                                  '${_questions[index].startLine}-'
+                                  '${_questions[index].endLine}',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(color: AppColors.muted),
+                                ),
+                                const SizedBox(height: 8),
+                                SelectableText(
+                                  _questions[index].codeSnippet,
+                                  style: AppTextStyles.code,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            _questions[index].question,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                           const SizedBox(height: 12),
                           TextField(
                             controller: _answerControllers[index],
