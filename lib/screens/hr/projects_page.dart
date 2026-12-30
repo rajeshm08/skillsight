@@ -9,6 +9,7 @@ import '../../models/app_user.dart';
 import '../../models/project.dart';
 import '../../models/test_result.dart';
 import '../../services/project_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/proof_card.dart';
@@ -64,14 +65,50 @@ class _HrProjectsPageState extends State<HrProjectsPage> {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            PageHeader(
-              title: 'Projects',
-              subtitle: 'Post a project and review interested students.',
-              trailing: FilledButton.icon(
-                key: const ValueKey('create-project'),
-                onPressed: _createProject,
-                icon: const Icon(Icons.add),
-                label: const Text('Post project'),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.sidebar,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Projects',
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(color: AppColors.onPrimary),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Post a project and review interested students.',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: AppColors.sidebarText),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton.icon(
+                    key: const ValueKey('create-project'),
+                    onPressed: _createProject,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Post project'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.onPrimary,
+                      foregroundColor: AppColors.sidebar,
+                    ),
+                  ),
+                ],
               ),
             ),
             if (projects.isEmpty)
@@ -272,9 +309,8 @@ class _CreateProjectDialogState extends State<_CreateProjectDialog> {
                   const SizedBox(height: 8),
                   Text(
                     _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
               ],
@@ -429,7 +465,8 @@ class _ProjectChallengeToggleState extends State<_ProjectChallengeToggle> {
         if (_error != null)
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
       ],
     );
@@ -589,9 +626,8 @@ class _ChallengeReviewCardState extends State<_ChallengeReviewCard> {
                   const SizedBox(height: 4),
                   Text(
                     _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
                 Wrap(
