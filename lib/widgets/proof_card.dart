@@ -305,7 +305,8 @@ class _ProofCardState extends State<ProofCard> {
         if (_shareError != null) ...[
           Text(
             _shareError!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
           const SizedBox(height: 8),
         ],
@@ -424,9 +425,10 @@ class _ProofCardState extends State<ProofCard> {
     );
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: AppColors.primary, width: 2),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -434,7 +436,8 @@ class _ProofCardState extends State<ProofCard> {
           children: [
             Text(
               'Proof Card · ${result.skill}',
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(color: AppColors.text),
             ),
             if (result.total != null) ...[
               const SizedBox(height: 16),
@@ -442,23 +445,36 @@ class _ProofCardState extends State<ProofCard> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: AppColors.primary.withValues(alpha: 0.16),
-                  ),
+                  color: AppColors.sidebar,
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Score', style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      'VERIFIED SCORE',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppColors.sidebarText,
+                        letterSpacing: 1,
+                      ),
+                    ),
                     Text(
                       '${result.total}/100',
-                      style: Theme.of(context).textTheme.displaySmall,
+                      style: Theme.of(context).textTheme.displaySmall
+                          ?.copyWith(color: AppColors.onPrimary),
                     ),
                     const SizedBox(height: 12),
-                    LinearProgressIndicator(
-                      value: result.total!.clamp(0, 100) / 100,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: result.total!.clamp(0, 100) / 100,
+                        color: result.total! >= 70
+                            ? AppColors.pass
+                            : result.total! >= 40
+                            ? AppColors.partial
+                            : AppColors.fail,
+                        backgroundColor: AppColors.activeSidebar,
+                      ),
                     ),
                   ],
                 ),
@@ -514,53 +530,67 @@ class _ProofCardState extends State<ProofCard> {
             if (result.attempts.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
-                'Attempt dots',
+                'Attempt trail',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: result.attempts.asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final attempt = entry.value;
-                  final testCount = attempt.testCount ?? result.testCount ?? 0;
-                  final color = attempt.passedCount == 0
-                      ? AppColors.fail
-                      : attempt.passedCount >= testCount
-                      ? AppColors.pass
-                      : AppColors.partial;
-                  return Tooltip(
-                    message:
-                        '${attempt.passedCount}/$testCount passed · ${attempt.seconds}s',
-                    child: Container(
-                      width: 68,
-                      height: 42,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: color.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            testCount > 0 && attempt.passedCount >= testCount
-                                ? Icons.check_circle
-                                : Icons.circle,
-                            size: 14,
-                            color: color,
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: result.attempts.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final attempt = entry.value;
+                    final testCount =
+                        attempt.testCount ?? result.testCount ?? 0;
+                    final color = attempt.passedCount == 0
+                        ? AppColors.fail
+                        : attempt.passedCount >= testCount
+                        ? AppColors.pass
+                        : AppColors.partial;
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Tooltip(
+                          message:
+                              '${attempt.passedCount}/$testCount passed · ${attempt.seconds}s',
+                          child: Container(
+                            width: 68,
+                            height: 42,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: color.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  testCount > 0 &&
+                                          attempt.passedCount >= testCount
+                                      ? Icons.check_circle
+                                      : Icons.circle,
+                                  size: 14,
+                                  color: color,
+                                ),
+                                const SizedBox(width: 4),
+                                Text('${index + 1}'),
+                              ],
+                            ),
                           ),
-                          const SizedBox(width: 4),
-                          Text('${index + 1}'),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList(),
+                        ),
+                        if (index < result.attempts.length - 1)
+                          Container(
+                            width: 20,
+                            height: 2,
+                            color: color.withValues(alpha: 0.45),
+                          ),
+                      ],
+                    );
+                  }).toList(),
+                ),
               ),
             ],
             if (result.method == 'mcq') ...[
@@ -637,7 +667,8 @@ class _ProofCardState extends State<ProofCard> {
               const SizedBox(height: 8),
               Text(
                 _summaryError!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
             ],
             const SizedBox(height: 16),
@@ -648,7 +679,7 @@ class _ProofCardState extends State<ProofCard> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: AppColors.primary.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: AppColors.primary.withValues(alpha: 0.12),
                 ),
