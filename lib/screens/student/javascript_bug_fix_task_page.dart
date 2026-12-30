@@ -380,7 +380,7 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.sidebar,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

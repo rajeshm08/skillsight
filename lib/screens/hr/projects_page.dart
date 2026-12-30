@@ -71,7 +71,7 @@ class _HrProjectsPageState extends State<HrProjectsPage> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: AppColors.sidebar,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,

@@ -245,7 +245,7 @@ class _ReplayScreenState extends State<ReplayScreen> {
                     'Attempt ${entry.key + 1}: $passed/$attemptTestCount passed',
                 child: InkWell(
                   onTap: () => _setIndex(entry.key),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(14),
                   child: Container(
                     width: 28,
                     height: 28,
@@ -289,7 +289,7 @@ class _ReplayScreenState extends State<ReplayScreen> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: AppColors.sidebar,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -113,7 +113,7 @@ abstract final class AppTheme {
         shadowColor: AppColors.text.withValues(alpha: 0.045),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           side: const BorderSide(color: AppColors.border),
         ),
       ),

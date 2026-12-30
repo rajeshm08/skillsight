@@ -330,7 +330,7 @@ class _StudentHomePageState extends State<StudentHomePage> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.sidebar,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(14),
       ),
       padding: const EdgeInsets.all(24),
       child: Column(
