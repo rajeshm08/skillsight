@@ -8,6 +8,7 @@ import '../../models/app_user.dart';
 import '../../models/demo_job.dart';
 import '../../services/ai_service.dart';
 import '../../services/user_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 
@@ -54,9 +55,7 @@ class _JobGuideScreenState extends State<JobGuideScreen> {
         return;
       }
       await UserService().updateProfile(<String, dynamic>{
-        'weeklyPlans': <String, String>{
-          widget.job.id: plan.join('\n'),
-        },
+        'weeklyPlans': <String, String>{widget.job.id: plan.join('\n')},
       });
       if (!mounted) {
         return;
@@ -117,12 +116,36 @@ class _JobGuideScreenState extends State<JobGuideScreen> {
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
-              const PageHeader(
-                title: 'Your learning path',
-                subtitle: 'Use official material and a small project to prepare.',
+              Container(
+                margin: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.sidebar,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your learning path',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: AppColors.onPrimary),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${widget.job.title} · ${widget.job.company}',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(color: AppColors.onPrimary),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Use official material and a small project to prepare.',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
+                    ),
+                  ],
+                ),
               ),
-              Text('${widget.job.title} · ${widget.job.company}'),
-              const SizedBox(height: 16),
               if (missing.isEmpty)
                 const EmptyState(
                   message: 'You already have every listed skill.',
@@ -135,62 +158,83 @@ class _JobGuideScreenState extends State<JobGuideScreen> {
                   return SectionCard(
                     title: skill,
                     child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (entry == null)
-                            const Text('Learn the official basics in order.')
-                          else ...[
-                            for (var i = 0;
-                                i < entry.learnInOrder.length;
-                                i++)
-                              Text('${i + 1}. ${entry.learnInOrder[i]}'),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Practice project: ${entry.practiceProject}',
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (entry == null)
+                          const Text('Learn the official basics in order.')
+                        else ...[
+                          for (var i = 0; i < entry.learnInOrder.length; i++)
+                            Text('${i + 1}. ${entry.learnInOrder[i]}'),
+                          const SizedBox(height: 8),
+                          Text('Practice project: ${entry.practiceProject}'),
+                          const SizedBox(height: 12),
+                          FilledButton.tonal(
+                            onPressed: () {
+                              window.open(entry.docsUrl, '_blank');
+                            },
+                            child: const Text('Official docs'),
+                          ),
+                          const SizedBox(height: 8),
+                          if (entry.testSkill == null)
+                            const Chip(label: Text('Test coming soon'))
+                          else
+                            FilledButton(
+                              onPressed: widget.onTakeTest,
+                              child: const Text('Take test'),
                             ),
-                            const SizedBox(height: 12),
-                            FilledButton.tonal(
-                              onPressed: () {
-                                window.open(entry.docsUrl, '_blank');
-                              },
-                              child: const Text('Official docs'),
-                            ),
-                            const SizedBox(height: 8),
-                            if (entry.testSkill == null)
-                              const Chip(label: Text('Test coming soon'))
-                            else
-                              FilledButton(
-                                onPressed: widget.onTakeTest,
-                                child: const Text('Take test'),
-                              ),
-                          ],
                         ],
+                      ],
                     ),
                   );
                 }),
               const SizedBox(height: 24),
-              Text('Weekly plan', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (_isGenerating)
-                const Column(
-                  mainAxisSize: MainAxisSize.min,
+              SectionCard(
+                title: 'Weekly plan',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    LinearProgressIndicator(),
-                    SizedBox(height: 8),
-                    Text('Waiting for AI...'),
+                    if (_isGenerating)
+                      const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          LinearProgressIndicator(),
+                          SizedBox(height: 8),
+                          Text('Waiting for AI...'),
+                        ],
+                      )
+                    else if (plan.isNotEmpty)
+                      ...plan.asMap().entries.map(
+                        (entry) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                radius: 12,
+                                backgroundColor: AppColors.primarySoft,
+                                child: Text(
+                                  '${entry.key + 1}',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(color: AppColors.primary),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(entry.value)),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      const Text('No weekly plan saved yet.'),
                   ],
-                )
-              else if (plan.isNotEmpty)
-                ...plan.map((line) => Text('• $line'))
-              else
-                const Text('No weekly plan saved yet.'),
+                ),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
               ],
               const SizedBox(height: 12),
@@ -200,8 +244,8 @@ class _JobGuideScreenState extends State<JobGuideScreen> {
                   plan.isEmpty
                       ? 'Create weekly plan'
                       : _error == null
-                          ? 'Regenerate plan'
-                          : 'Retry',
+                      ? 'Regenerate plan'
+                      : 'Retry',
                 ),
               ),
             ],
