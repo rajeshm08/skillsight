@@ -182,10 +182,15 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
                 ),
                 ...match.missingSkills.map(
                   (skill) => Chip(
+                    avatar: const Icon(
+                      Icons.circle,
+                      size: 12,
+                      color: AppColors.partial,
+                    ),
                     label: Text('Needed: $skill'),
                     backgroundColor: AppColors.partial.withValues(alpha: 0.1),
                     labelStyle: Theme.of(context).textTheme.labelMedium
-                        ?.copyWith(color: AppColors.partial),
+                        ?.copyWith(color: AppColors.text),
                   ),
                 ),
               ],

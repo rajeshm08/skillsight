@@ -450,10 +450,17 @@ class _BatchInsightsPageState extends State<BatchInsightsPage> {
   }
 
   Widget _countLabel(String label, int count, Color color) {
-    return Text(
-      '$label: $count',
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: color, fontWeight: FontWeight.w600),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.circle, size: 8, color: color),
+        const SizedBox(width: 6),
+        Text(
+          '$label: $count',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: AppColors.muted, fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 
