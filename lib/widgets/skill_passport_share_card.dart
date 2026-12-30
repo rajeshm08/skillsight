@@ -5,6 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../domain/skill_passport.dart';
 import '../services/skill_passport_service.dart';
+import '../theme/app_theme.dart';
 import 'app_widgets.dart';
 import 'page_state.dart';
 
@@ -172,7 +173,8 @@ class _SkillPassportShareCardState extends State<SkillPassportShareCard> {
             const SizedBox(height: 8),
             Text(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
           if (_isLoading)
@@ -216,8 +218,18 @@ class _SkillPassportShareCardState extends State<SkillPassportShareCard> {
               ),
             ),
           ] else ...[
-            Text(
-              'Shared sections: ${_selectedSections.map(_sectionLabel).join(', ')}',
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Shared sections: ${_selectedSections.map(_sectionLabel).join(', ')}',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
             const SizedBox(height: 8),
             SelectableText(url),

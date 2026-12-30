@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../domain/growth_timeline.dart';
+import '../theme/app_theme.dart';
 import 'app_widgets.dart';
 import 'page_state.dart';
 
@@ -183,10 +184,10 @@ class _GrowthChartPainter extends CustomPainter {
     const horizontalInset = 4.0;
     final chartWidth = size.width - horizontalInset * 2;
     final gridPaint = Paint()
-      ..color = Colors.grey.withValues(alpha: 0.3)
+      ..color = AppColors.border
       ..strokeWidth = 1;
     final linePaint = Paint()
-      ..color = Colors.teal
+      ..color = AppColors.primary
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round

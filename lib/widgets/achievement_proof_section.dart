@@ -9,6 +9,7 @@ import '../services/achievement_proof_service.dart';
 import '../services/external_link_stub.dart'
     if (dart.library.js_interop) '../services/external_link_web.dart'
     as external_link;
+import '../theme/app_theme.dart';
 import 'app_widgets.dart';
 import 'page_state.dart';
 
@@ -210,7 +211,8 @@ class _AchievementProofSectionState extends State<AchievementProofSection> {
                 const SizedBox(height: 8),
                 Text(
                   _saveError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
               ],
               if (widget.isOwner) ...[
@@ -244,7 +246,15 @@ class _AchievementProofSectionState extends State<AchievementProofSection> {
                   proof.name,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const Chip(label: Text('Self-reported')),
+                const Chip(
+                  avatar: Icon(
+                    Icons.edit_note_outlined,
+                    size: 16,
+                    color: AppColors.partial,
+                  ),
+                  label: Text('Self-reported'),
+                  backgroundColor: AppColors.primarySoft,
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -400,9 +410,8 @@ class _AchievementProofDialogState extends State<_AchievementProofDialog> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _dateError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
               TextFormField(

@@ -36,7 +36,7 @@ class _StrengthDiscoveryCardState extends State<StrengthDiscoveryCard> {
       color: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 1,
-      shadowColor: const Color(0x12000000),
+      shadowColor: AppColors.shadow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: AppColors.border),
