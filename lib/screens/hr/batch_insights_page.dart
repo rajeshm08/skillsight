@@ -10,6 +10,7 @@ import '../../data/skills.dart';
 import '../../domain/batch_insights_logic.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 
@@ -200,9 +201,30 @@ class _BatchInsightsPageState extends State<BatchInsightsPage> {
         return ListView(
           padding: EdgeInsets.all(narrow ? 16 : 24),
           children: [
-            const PageHeader(
-              title: 'Batch Insights',
-              subtitle: 'See strengths and training needs in shared profiles.',
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.sidebar,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Batch Insights',
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(color: AppColors.onPrimary),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'See strengths and training needs in shared profiles.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.sidebarText),
+                  ),
+                ],
+              ),
             ),
             Wrap(
               spacing: 12,
@@ -383,10 +405,10 @@ class _BatchInsightsPageState extends State<BatchInsightsPage> {
     final total =
         counts.strong + counts.improving + counts.beginner + counts.notTested;
     final segments = <(int, Color)>[
-      (counts.strong, Colors.teal),
-      (counts.improving, Colors.amber.shade700),
-      (counts.beginner, Colors.deepOrange),
-      (counts.notTested, Colors.blueGrey.shade200),
+      (counts.strong, AppColors.pass),
+      (counts.improving, AppColors.partial),
+      (counts.beginner, AppColors.fail),
+      (counts.notTested, AppColors.border),
     ];
 
     return Column(
@@ -399,7 +421,7 @@ class _BatchInsightsPageState extends State<BatchInsightsPage> {
           child: SizedBox(
             height: 10,
             child: total == 0
-                ? const ColoredBox(color: Color(0xFFE5E7EB))
+                ? const ColoredBox(color: AppColors.border)
                 : Row(
                     children: [
                       for (final segment in segments)
@@ -417,10 +439,10 @@ class _BatchInsightsPageState extends State<BatchInsightsPage> {
           spacing: 14,
           runSpacing: 4,
           children: [
-            _countLabel('Strong', counts.strong, Colors.teal),
-            _countLabel('Improving', counts.improving, Colors.amber.shade700),
-            _countLabel('Beginner', counts.beginner, Colors.deepOrange),
-            _countLabel('Not tested', counts.notTested, Colors.blueGrey),
+            _countLabel('Strong', counts.strong, AppColors.pass),
+            _countLabel('Improving', counts.improving, AppColors.partial),
+            _countLabel('Beginner', counts.beginner, AppColors.fail),
+            _countLabel('Not tested', counts.notTested, AppColors.muted),
           ],
         ),
       ],
@@ -430,7 +452,8 @@ class _BatchInsightsPageState extends State<BatchInsightsPage> {
   Widget _countLabel(String label, int count, Color color) {
     return Text(
       '$label: $count',
-      style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: color, fontWeight: FontWeight.w600),
     );
   }
 
