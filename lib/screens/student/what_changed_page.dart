@@ -115,15 +115,15 @@ class _WhatChangedPageState extends State<WhatChangedPage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          const PageHeader(
+          _practiceHero(
             title: 'What Changed?',
             subtitle:
                 'The requirement changed: return the third-largest distinct '
                 'value, or null when fewer than three distinct values exist.',
           ),
-          const SectionCard(
+          SectionCard(
             title: 'New requirement',
-            child: Text(
+            child: const Text(
               'Adapt your existing JavaScript solution. This exercise runs '
               'separately and does not change your original score.',
             ),
@@ -137,7 +137,7 @@ class _WhatChangedPageState extends State<WhatChangedPage> {
               maxLines: 28,
               autocorrect: false,
               enableSuggestions: false,
-              style: const TextStyle(fontFamily: 'monospace'),
+              style: AppTextStyles.code,
               decoration: const InputDecoration(labelText: 'JavaScript code'),
             ),
           ),
@@ -171,7 +171,8 @@ class _WhatChangedPageState extends State<WhatChangedPage> {
             const SizedBox(height: 12),
             Text(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
           if (_results.isNotEmpty) ...[
@@ -206,8 +207,46 @@ class _WhatChangedPageState extends State<WhatChangedPage> {
           ],
           if (_insight != null) ...[
             const SizedBox(height: 16),
-            SectionCard(title: 'Adapted', child: Text(_insight!)),
+            SectionCard(
+              title: 'Requirement met',
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.check_circle, color: AppColors.pass),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(_insight!)),
+                ],
+              ),
+            ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _practiceHero({required String title, required String subtitle}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
         ],
       ),
     );
