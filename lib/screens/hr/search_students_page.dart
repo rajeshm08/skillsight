@@ -3,12 +3,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:web/web.dart' hide Text, Navigator;
 
 import '../../data/skills.dart';
 import '../../domain/test_logic.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
+import '../../services/browser_navigation.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/achievement_proof_section.dart';
 import '../../widgets/beyond_coding_section.dart';
@@ -225,9 +225,14 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
 }
 
 class StudentDetailScreen extends StatefulWidget {
-  const StudentDetailScreen({super.key, required this.student});
+  const StudentDetailScreen({
+    super.key,
+    required this.student,
+    @visibleForTesting this.testSections,
+  });
 
   final AppUser student;
+  final List<Widget>? testSections;
 
   @override
   State<StudentDetailScreen> createState() => _StudentDetailScreenState();
@@ -286,7 +291,9 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final hrId = FirebaseAuth.instance.currentUser?.uid;
+    final hrId = widget.testSections == null
+        ? FirebaseAuth.instance.currentUser?.uid
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -317,7 +324,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   children: [
                     FilledButton(
                       onPressed: () {
-                        window.open('mailto:${widget.student.email}', '_self');
+                        openInCurrentTab('mailto:${widget.student.email}');
                       },
                       child: const Text('Email'),
                     ),
@@ -325,10 +332,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                       onPressed: widget.student.phone.isEmpty
                           ? null
                           : () {
-                              window.open(
-                                'tel:${widget.student.phone}',
-                                '_self',
-                              );
+                              openInCurrentTab('tel:${widget.student.phone}');
                             },
                       child: const Text('Call'),
                     ),
@@ -338,157 +342,177 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          HrStudentInsights(student: widget.student),
-          const SizedBox(height: 16),
-          GrowthTimeline(uid: widget.student.uid),
-          const SizedBox(height: 16),
-          if (widget.student.projects.isNotEmpty)
-            SectionCard(
-              title: 'Projects',
-              child: Column(
-                children: widget.student.projects
-                    .map(
-                      (project) => Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                project.title,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              if (project.source == 'github') ...[
-                                const SizedBox(height: 4),
-                                const Chip(label: Text('Imported from GitHub')),
-                              ],
-                              if (project.desc.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(project.desc),
-                              ],
-                              if (project.link.isNotEmpty)
-                                TextButton(
-                                  onPressed: _isExternalWebLink(project.link)
-                                      ? () =>
-                                            window.open(project.link, '_blank')
-                                      : null,
-                                  child: Text(
-                                    project.link,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+          if (widget.testSections != null)
+            ...widget.testSections!
+          else ...[
+            HrStudentInsights(student: widget.student),
+            const SizedBox(height: 16),
+            GrowthTimeline(uid: widget.student.uid, isHrView: true),
+            const SizedBox(height: 16),
+            if (widget.student.projects.isNotEmpty)
+              SectionCard(
+                title: 'Projects',
+                child: Column(
+                  children: widget.student.projects
+                      .map(
+                        (project) => Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  project.title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
                                 ),
-                            ],
+                                if (project.source == 'github') ...[
+                                  const SizedBox(height: 4),
+                                  const Chip(
+                                    label: Text('Imported from GitHub'),
+                                  ),
+                                ],
+                                if (project.desc.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(project.desc),
+                                ],
+                                if (project.link.isNotEmpty)
+                                  TextButton(
+                                    onPressed: _isExternalWebLink(project.link)
+                                        ? () => openInNewTab(project.link)
+                                        : null,
+                                    child: Text(
+                                      project.link,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    )
-                    .toList(),
+                      )
+                      .toList(),
+                ),
               ),
+            ProjectVivaBadges(
+              uid: widget.student.uid,
+              projects: widget.student.projects,
             ),
-          ProjectVivaBadges(
-            uid: widget.student.uid,
-            projects: widget.student.projects,
-          ),
-          BeyondCodingSection(uid: widget.student.uid, canPractice: false),
-          const SizedBox(height: 16),
-          AchievementProofSection(uid: widget.student.uid, isOwner: false),
-          const SizedBox(height: 16),
-          if (widget.student.verifiedSkills.isEmpty)
-            const EmptyState(message: 'No verified skills or Proof Cards yet.')
-          else
-            ...widget.student.verifiedSkills.values.map(
-              (skill) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            BeyondCodingSection(uid: widget.student.uid, canPractice: false),
+            const SizedBox(height: 16),
+            AchievementProofSection(uid: widget.student.uid, isOwner: false),
+            const SizedBox(height: 16),
+            if (widget.student.verifiedSkills.isEmpty)
+              const EmptyState(
+                message: 'No verified skills or Proof Cards yet.',
+              )
+            else
+              ...widget.student.verifiedSkills.values.map(
+                (
+                  skill,
+                ) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: FirebaseFirestore.instance
+                      .collection('testResults')
+                      .doc(
+                        skillResultDocumentId(widget.student.uid, skill.skill),
+                      )
+                      .snapshots(),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const PageLoading();
+                    }
+                    if (snapshot.hasError) {
+                      logPageError(
+                        'Student ${skill.skill} Proof Card',
+                        snapshot.error!,
+                        snapshot.stackTrace,
+                      );
+                      return const ErrorState(
+                        message: 'Unable to load this Proof Card.',
+                      );
+                    }
+                    final document = snapshot.data;
+                    if (document == null || !document.exists) {
+                      return EmptyState(
+                        message: 'No ${skill.skill} Proof Card is available.',
+                      );
+                    }
+                    final result = TestResult.fromMap(
+                      document.data(),
+                      document.id,
+                    );
+                    return ProofCard(
+                      result: result,
+                      canGenerateSummary: false,
+                      isHrView: true,
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 16),
+            ReverseVivaResults(uid: widget.student.uid),
+            const SizedBox(height: 16),
+            WhatChangedResults(uid: widget.student.uid),
+            const SizedBox(height: 16),
+            if (hrId != null)
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: FirebaseFirestore.instance
-                    .collection('testResults')
-                    .doc(skillResultDocumentId(widget.student.uid, skill.skill))
+                    .collection('shortlists')
+                    .where('hrId', isEqualTo: hrId)
+                    .where('studentId', isEqualTo: widget.student.uid)
                     .snapshots(),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const PageLoading();
-                  }
                   if (snapshot.hasError) {
                     logPageError(
-                      'Student ${skill.skill} Proof Card',
+                      'Student shortlist',
                       snapshot.error!,
                       snapshot.stackTrace,
                     );
                     return const ErrorState(
-                      message: 'Unable to load this Proof Card.',
+                      message: 'Unable to load this HR shortlist status.',
                     );
                   }
-                  final document = snapshot.data;
-                  if (document == null || !document.exists) {
-                    return EmptyState(
-                      message: 'No ${skill.skill} Proof Card is available.',
-                    );
-                  }
-                  final result = TestResult.fromMap(
-                    document.data(),
-                    document.id,
+                  final status = snapshot.data?.docs.isNotEmpty == true
+                      ? snapshot.data!.docs.first
+                                .data()['status']
+                                ?.toString() ??
+                            ''
+                      : '';
+                  return SectionCard(
+                    title:
+                        'HR status: ${status.isEmpty ? 'Not marked' : status}',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (canHrStatusTransition(status, 'Shortlisted'))
+                          FilledButton(
+                            onPressed: _isSaving
+                                ? null
+                                : () => _mark('Shortlisted', status),
+                            child: const Text('Shortlist'),
+                          ),
+                        if (canHrStatusTransition(status, 'Selected'))
+                          OutlinedButton(
+                            onPressed: _isSaving
+                                ? null
+                                : () => _mark('Selected', status),
+                            child: const Text('Mark as selected'),
+                          ),
+                        if (_error != null)
+                          Text(
+                            _error!,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                      ],
+                    ),
                   );
-                  return ProofCard(result: result, canGenerateSummary: false);
                 },
               ),
-            ),
-          const SizedBox(height: 16),
-          ReverseVivaResults(uid: widget.student.uid),
-          const SizedBox(height: 16),
-          WhatChangedResults(uid: widget.student.uid),
-          const SizedBox(height: 16),
-          if (hrId != null)
-            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('shortlists')
-                  .where('hrId', isEqualTo: hrId)
-                  .where('studentId', isEqualTo: widget.student.uid)
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  logPageError(
-                    'Student shortlist',
-                    snapshot.error!,
-                    snapshot.stackTrace,
-                  );
-                  return const ErrorState(
-                    message: 'Unable to load this HR shortlist status.',
-                  );
-                }
-                final status = snapshot.data?.docs.isNotEmpty == true
-                    ? snapshot.data!.docs.first.data()['status']?.toString() ??
-                          ''
-                    : '';
-                return SectionCard(
-                  title: 'HR status: ${status.isEmpty ? 'Not marked' : status}',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (canHrStatusTransition(status, 'Shortlisted'))
-                        FilledButton(
-                          onPressed: _isSaving
-                              ? null
-                              : () => _mark('Shortlisted', status),
-                          child: const Text('Shortlist'),
-                        ),
-                      if (canHrStatusTransition(status, 'Selected'))
-                        OutlinedButton(
-                          onPressed: _isSaving
-                              ? null
-                              : () => _mark('Selected', status),
-                          child: const Text('Mark as selected'),
-                        ),
-                      if (_error != null)
-                        Text(
-                          _error!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
+          ],
         ],
       ),
     );

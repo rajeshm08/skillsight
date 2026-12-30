@@ -21,10 +21,12 @@ class ProofCard extends StatefulWidget {
     super.key,
     required this.result,
     this.canGenerateSummary = true,
+    this.isHrView = false,
   });
 
   final TestEvidence result;
   final bool canGenerateSummary;
+  final bool isHrView;
 
   @override
   State<ProofCard> createState() => _ProofCardState();
@@ -42,6 +44,19 @@ class _ProofCardState extends State<ProofCard> {
   String? _summaryError;
   String? _shareId;
   String? _shareError;
+
+  String _mcqScoreLabel(TestEvidence result) {
+    if (result.mcqScore == null) {
+      return 'MCQ: not saved';
+    }
+    final summary = widget.isHrView
+        ? summarizeMcqScore(skill: result.skill, score: result.mcqScore)
+        : null;
+    return summary == null
+        ? 'MCQ: ${result.mcqScore}/100'
+        : 'MCQ: ${result.mcqScore}/100 · '
+              '${summary.correct} of ${summary.total} correct';
+  }
 
   PublicProofService get _proofService =>
       _publicProofService ??= PublicProofService();
@@ -468,11 +483,7 @@ class _ProofCardState extends State<ProofCard> {
               ],
             ),
             const SizedBox(height: 12),
-            Text(
-              result.mcqScore == null
-                  ? 'MCQ: not saved'
-                  : 'MCQ: ${result.mcqScore}/100',
-            ),
+            Text(_mcqScoreLabel(result)),
             Text(
               result.practicalScore == null
                   ? 'Coding: ${result.codeScore}/100'
@@ -552,38 +563,59 @@ class _ProofCardState extends State<ProofCard> {
                 }).toList(),
               ),
             ],
-            const SizedBox(height: 16),
-            Text(
-              'Explain-Back',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            if (result.questions.isNotEmpty) ...[
-              Text(
-                'MCQ answers',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              for (final (index, answer) in reviewSavedMcqAnswers(
-                skill: result.skill,
-                questions: result.questions,
-                answers: result.answers,
-              ).indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    'Q${index + 1}: ${answer.question}\n'
-                    'Your answer: ${answer.answerText}'
-                    '${answer.isCorrect == null
-                        ? ''
-                        : answer.isCorrect!
-                        ? ' · Correct'
-                        : ' · Wrong'}',
-                  ),
+            if (result.method == 'mcq') ...[
+              if (!widget.isHrView && result.questions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'MCQ answers',
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
+                const SizedBox(height: 8),
+                for (final (index, answer) in reviewSavedMcqAnswers(
+                  skill: result.skill,
+                  questions: result.questions,
+                  answers: result.answers,
+                ).indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Q${index + 1}: ${answer.question}\n'
+                      'Your answer: ${answer.answerText}'
+                      '${answer.isCorrect == null
+                          ? ''
+                          : answer.isCorrect!
+                          ? ' · Correct'
+                          : ' · Wrong'}',
+                    ),
+                  ),
+              ],
+            ] else if (result.questions.isNotEmpty ||
+                result.feedback.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                title: const Text('Explanation'),
+                children: [
+                  for (final (index, question) in result.questions.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Q${index + 1}: $question\n'
+                          'Your answer: ${index < result.answers.length ? result.answers[index] : 'No saved answer'}',
+                        ),
+                      ),
+                    ),
+                  if (result.feedback.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Feedback: ${result.feedback}'),
+                    ),
+                ],
+              ),
             ],
-            if (result.feedback.isNotEmpty)
-              Text('AI feedback: ${result.feedback}'),
             const SizedBox(height: 16),
             Text(
               'Struggle Replay summary',

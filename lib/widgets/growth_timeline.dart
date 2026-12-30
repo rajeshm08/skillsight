@@ -8,9 +8,10 @@ import 'app_widgets.dart';
 import 'page_state.dart';
 
 class GrowthTimeline extends StatefulWidget {
-  const GrowthTimeline({super.key, required this.uid});
+  const GrowthTimeline({super.key, required this.uid, this.isHrView = false});
 
   final String uid;
+  final bool isHrView;
 
   @override
   State<GrowthTimeline> createState() => _GrowthTimelineState();
@@ -68,78 +69,9 @@ class _GrowthTimelineState extends State<GrowthTimeline> {
           final attempts = (snapshot.data?.docs ?? [])
               .map((document) => GrowthAttempt.fromMap(document.data()))
               .toList();
-          final series = groupGrowthAttempts(attempts);
-          if (series.isEmpty) {
-            return const SectionCard(
-              title: 'Growth timeline',
-              child: Text('No recorded test attempts yet.'),
-            );
-          }
-          return SectionCard(
-            title: 'Growth timeline',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: series.entries.map((entry) {
-                final points = entry.value;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        entry.key,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      if (points.length == 1)
-                        Text(
-                          'One recorded attempt: ${points.single.score}/100 '
-                          'on ${formatGrowthDate(points.single.date)}.',
-                        )
-                      else ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [Text('100'), Text('50'), Text('0')],
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Semantics(
-                                label:
-                                    '${entry.key} score timeline, '
-                                    '${points.length} recorded attempts',
-                                child: SizedBox(
-                                  height: 120,
-                                  child: CustomPaint(
-                                    painter: _GrowthChartPainter(points),
-                                    child: const SizedBox.expand(),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 4,
-                          children: points
-                              .map(
-                                (point) => Text(
-                                  '${formatGrowthDate(point.date)}: '
-                                  '${point.score}/100',
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
+          return GrowthTimelineContent(
+            attempts: attempts,
+            isHrView: widget.isHrView,
           );
         } on FormatException catch (error, stackTrace) {
           logPageError('Growth timeline data', error, stackTrace);
@@ -149,6 +81,94 @@ class _GrowthTimelineState extends State<GrowthTimeline> {
           );
         }
       },
+    );
+  }
+}
+
+class GrowthTimelineContent extends StatelessWidget {
+  const GrowthTimelineContent({
+    super.key,
+    required this.attempts,
+    this.isHrView = false,
+  });
+
+  final List<GrowthAttempt> attempts;
+  final bool isHrView;
+
+  @override
+  Widget build(BuildContext context) {
+    final series = groupGrowthAttempts(attempts);
+    if (series.isEmpty) {
+      return const SectionCard(
+        title: 'Growth timeline',
+        child: Text('No recorded test attempts yet.'),
+      );
+    }
+
+    return SectionCard(
+      title: 'Growth timeline',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: series.entries.map((entry) {
+          final points = entry.value;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.key, style: Theme.of(context).textTheme.titleMedium),
+                if (points.length == 1)
+                  Text(
+                    'One recorded attempt: ${points.single.score}/100 '
+                    'on ${formatGrowthDate(points.single.date)}.',
+                  )
+                else ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: isHrView
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.stretch,
+                    children: [
+                      const Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [Text('100'), Text('50'), Text('0')],
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          label:
+                              '${entry.key} score timeline, '
+                              '${points.length} recorded attempts',
+                          child: SizedBox(
+                            height: 120,
+                            child: CustomPaint(
+                              painter: _GrowthChartPainter(points),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: points
+                        .map(
+                          (point) => Text(
+                            '${formatGrowthDate(point.date)}: '
+                            '${point.score}/100',
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }).toList(),
+      ),
     );
   }
 }

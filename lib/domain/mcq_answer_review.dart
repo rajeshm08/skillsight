@@ -1,5 +1,12 @@
 import '../data/seed.dart';
 
+class McqScoreSummary {
+  const McqScoreSummary({required this.correct, required this.total});
+
+  final int correct;
+  final int total;
+}
+
 class McqAnswerReview {
   const McqAnswerReview({
     required this.question,
@@ -10,6 +17,31 @@ class McqAnswerReview {
   final String question;
   final String answerText;
   final bool? isCorrect;
+}
+
+McqScoreSummary? summarizeMcqScore({
+  required String skill,
+  required int? score,
+}) {
+  if (score == null || score < 0 || score > 100) {
+    return null;
+  }
+
+  final questionCount = skill == 'JavaScript'
+      ? javascriptMcqs.length
+      : mcqSkillTests
+            .where((test) => test.skill == skill)
+            .map((test) => test.questions.length)
+            .firstOrNull;
+  if (questionCount == null || questionCount == 0) {
+    return null;
+  }
+
+  final correct = (score * questionCount / 100).round();
+  if ((correct * 100 / questionCount).round() != score) {
+    return null;
+  }
+  return McqScoreSummary(correct: correct, total: questionCount);
 }
 
 List<McqAnswerReview> reviewSavedMcqAnswers({

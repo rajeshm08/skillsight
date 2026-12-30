@@ -4,6 +4,17 @@ import 'package:skillsight/domain/mcq_answer_review.dart';
 
 void main() {
   group('MCQ answer review', () {
+    test('summarizes known scores using the skill question count', () {
+      final python = summarizeMcqScore(skill: 'Python', score: 70);
+      expect(python?.correct, 7);
+      expect(python?.total, 10);
+      final javascript = summarizeMcqScore(skill: 'JavaScript', score: 60);
+      expect(javascript?.correct, 3);
+      expect(javascript?.total, 5);
+      expect(summarizeMcqScore(skill: 'Unknown', score: 70), isNull);
+      expect(summarizeMcqScore(skill: 'Python', score: null), isNull);
+    });
+
     test('resolves saved indices to option text and correctness', () {
       final question = mcqSkillTests
           .firstWhere((test) => test.skill == 'Python')
