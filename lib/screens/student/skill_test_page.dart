@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/seed.dart';
 import '../../models/app_user.dart';
-import '../../widgets/app_widgets.dart';
+import '../../theme/app_theme.dart';
 import 'javascript_bug_fix_task_page.dart';
 import 'javascript_skill_test_page.dart';
 import 'mcq_skill_test_page.dart';
@@ -21,11 +21,30 @@ class SkillTestPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
-          title: 'Skill Tests',
-          subtitle:
-              'Build evidence through focused tests. You can retake any test.',
+        Container(
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: AppColors.sidebar,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Skill Tests',
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(color: AppColors.onPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Build evidence through focused tests. You can retake any test.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.sidebarText),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(height: 24),
         _TestCard(
           title: 'JavaScript',
           method: 'Practical',
@@ -47,6 +66,7 @@ class SkillTestPage extends StatelessWidget {
         _TestCard(
           title: 'JavaScript bug-fix (optional)',
           method: 'Optional practice',
+          secondaryAction: true,
           description: 'Repair a separate active-job filter bug and review your changes.',
           buttonLabel: 'Try optional bug-fix',
           onPressed: () {
@@ -60,6 +80,7 @@ class SkillTestPage extends StatelessWidget {
         _TestCard(
           title: 'Reverse Viva · Code Reviewer',
           method: 'Separate practice',
+          secondaryAction: true,
           description: 'Review five JavaScript snippets, find each deliberate bug, and explain why.',
           buttonLabel: 'Start review practice',
           onPressed: () {
@@ -109,6 +130,7 @@ class _TestCard extends StatelessWidget {
     required this.method,
     required this.description,
     required this.onPressed,
+    this.secondaryAction = false,
     this.buttonLabel = 'Take test',
     this.status,
     this.level,
@@ -118,6 +140,7 @@ class _TestCard extends StatelessWidget {
   final String method;
   final String description;
   final VoidCallback onPressed;
+  final bool secondaryAction;
   final String buttonLabel;
   final String? status;
   final String? level;
@@ -155,7 +178,10 @@ class _TestCard extends StatelessWidget {
                   ],
                 ),
               ),
-              FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
+              if (secondaryAction)
+                OutlinedButton(onPressed: onPressed, child: Text(buttonLabel))
+              else
+                FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
             ],
           ),
         ),
