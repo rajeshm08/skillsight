@@ -45,6 +45,83 @@ after(async () => {
   await environment.cleanup();
 });
 
+test('Reverse Viva records are private to the owner or visible-student HR', async () => {
+  const runId = randomUUID();
+  const studentId = `reverse-student-${runId}`;
+  const hiddenStudentId = `reverse-hidden-${runId}`;
+  const hrId = `reverse-hr-${runId}`;
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const record = doc(
+    studentDb,
+    'reverseViva',
+    studentId,
+    'attempts',
+    `attempt-${runId}`,
+  );
+  await assertSucceeds(
+    setDoc(record, {
+      score: 80,
+      lineCorrectCount: 4,
+      reasonCorrectCount: 4,
+      date: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'reverseViva',
+        studentId,
+        'attempts',
+        `invalid-${runId}`,
+      ),
+      {
+        score: 101,
+        lineCorrectCount: 5,
+        reasonCorrectCount: 5,
+        date: serverTimestamp(),
+        extra: 'not allowed',
+      },
+    ),
+  );
+
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  await assertSucceeds(
+    getDoc(doc(hrDb, 'reverseViva', studentId, 'attempts', `attempt-${runId}`)),
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        hrDb,
+        'reverseViva',
+        hiddenStudentId,
+        'attempts',
+        `attempt-${runId}`,
+      ),
+    ),
+  );
+  await assertFails(
+    updateDoc(record, { score: 100 }),
+  );
+  await assertFails(
+    deleteDoc(record),
+  );
+});
+
 test('result ownership, skill IDs, and HR visibility are enforced', async () => {
   const runId = randomUUID();
   const studentId = `rules-student-${runId}`;

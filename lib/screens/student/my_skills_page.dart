@@ -12,6 +12,7 @@ import '../../widgets/growth_timeline.dart';
 import '../../widgets/proof_card.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/skill_passport_share_card.dart';
+import '../../widgets/reverse_viva_results.dart';
 
 class MySkillsPage extends StatelessWidget {
   const MySkillsPage({super.key, required this.user, required this.onTakeTest});
@@ -154,6 +155,8 @@ class MySkillsPage extends StatelessWidget {
           ),
         const SizedBox(height: 16),
         GrowthTimeline(uid: user.uid),
+        const SizedBox(height: 16),
+        ReverseVivaResults(uid: user.uid),
         const SizedBox(height: 16),
         BeyondCodingSection(uid: user.uid, canPractice: true),
         const SizedBox(height: 28),

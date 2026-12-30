@@ -117,6 +117,46 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /reverseViva/{uid}/attempts/{attemptId} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (
+              isHr()
+              && get(
+                /databases/$(database)/documents/users/$(uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create: if isStudent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'score',
+            'lineCorrectCount',
+            'reasonCorrectCount',
+            'date'
+          ])
+          && request.resource.data.keys().hasAll([
+            'score',
+            'lineCorrectCount',
+            'reasonCorrectCount',
+            'date'
+          ])
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 100
+          && request.resource.data.lineCorrectCount is int
+          && request.resource.data.lineCorrectCount >= 0
+          && request.resource.data.lineCorrectCount <= 5
+          && request.resource.data.reasonCorrectCount is int
+          && request.resource.data.reasonCorrectCount >= 0
+          && request.resource.data.reasonCorrectCount <= 5
+          && request.resource.data.date == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /beyondCoding/{uid}/results/{areaId} {
       allow read: if signedIn()
           && (

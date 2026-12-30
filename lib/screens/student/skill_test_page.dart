@@ -9,6 +9,7 @@ import 'javascript_bug_fix_task_page.dart';
 import 'javascript_skill_test_page.dart';
 import 'mcq_skill_test_page.dart';
 import 'proctored_skill_test_page.dart';
+import 'reverse_viva_page.dart';
 
 class SkillTestPage extends StatelessWidget {
   const SkillTestPage({super.key, required this.user});
@@ -53,6 +54,17 @@ class SkillTestPage extends StatelessWidget {
               MaterialPageRoute<void>(
                 builder: (_) => const JavascriptBugFixTaskPage(),
               ),
+            );
+          },
+        ),
+        _TestCard(
+          title: 'Reverse Viva · Code Reviewer',
+          method: 'Separate practice',
+          description: 'Review five JavaScript snippets, find each deliberate bug, and explain why.',
+          buttonLabel: 'Start review practice',
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ReverseVivaPage()),
             );
           },
         ),
