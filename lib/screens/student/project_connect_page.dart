@@ -43,18 +43,32 @@ class ProjectConnectPage extends StatelessWidget {
           return const PageEmpty(message: 'No open HR projects are available.');
         }
         return ListView(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            const Text(
-              'HR projects',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            Container(
+              margin: const EdgeInsets.only(bottom: 24),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.sidebar,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'HR projects',
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(color: AppColors.onPrimary),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Match is based on your verified skills.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.sidebarText),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Match is based on your verified skills.',
-              style: TextStyle(color: AppColors.muted),
-            ),
-            const SizedBox(height: 16),
             ...projects.map(
               (project) => _StudentProjectCard(project: project, user: user),
             ),
@@ -115,6 +129,7 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
     final match = projectSkillMatch(widget.user, widget.project);
     return Card(
       key: ValueKey('student-project-${widget.project.id}'),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -134,6 +149,8 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
                       const SizedBox(height: 4),
                       Text(
                         'Deadline: ${widget.project.deadline.toLocal().toIso8601String().substring(0, 10)}',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -145,7 +162,10 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
             Text(widget.project.description),
             if (widget.project.isChallenge) ...[
               const SizedBox(height: 8),
-              const Chip(label: Text('Company Challenge')),
+              const Chip(
+                avatar: Icon(Icons.flag_outlined, size: 16),
+                label: Text('Company Challenge'),
+              ),
             ],
             const SizedBox(height: 12),
             Wrap(
@@ -153,10 +173,20 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
               runSpacing: 8,
               children: [
                 ...match.matchedSkills.map(
-                  (skill) => Chip(label: Text('Verified: $skill')),
+                  (skill) => Chip(
+                    label: Text('Verified: $skill'),
+                    backgroundColor: AppColors.pass.withValues(alpha: 0.1),
+                    labelStyle: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: AppColors.pass),
+                  ),
                 ),
                 ...match.missingSkills.map(
-                  (skill) => Chip(label: Text('Needed: $skill')),
+                  (skill) => Chip(
+                    label: Text('Needed: $skill'),
+                    backgroundColor: AppColors.partial.withValues(alpha: 0.1),
+                    labelStyle: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: AppColors.partial),
+                  ),
                 ),
               ],
             ),
@@ -188,9 +218,10 @@ class _StudentProjectCardState extends State<_StudentProjectCard> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
                           _error!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
                         ),
                       ),
                     FilledButton(
@@ -366,7 +397,8 @@ class _StudentChallengeSubmissionState
                 const SizedBox(height: 8),
                 Text(
                   _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
               ],
               const SizedBox(height: 8),
