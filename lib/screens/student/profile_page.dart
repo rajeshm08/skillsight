@@ -220,64 +220,82 @@ class _ProfilePageState extends State<ProfilePage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
-          title: 'Profile',
-          subtitle: 'Your experience and preferences, all in one place.',
-        ),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                  foregroundColor: AppColors.primary,
-                  child: Text(initials.isEmpty ? '?' : initials),
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 600),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.sidebar,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Wrap(
+            spacing: 20,
+            runSpacing: 20,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              CircleAvatar(
+                radius: 32,
+                backgroundColor: AppColors.activeSidebar,
+                foregroundColor: AppColors.sidebarText,
+                child: Text(initials.isEmpty ? '?' : initials),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.name.isEmpty ? 'Student profile' : user.name,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: AppColors.onPrimary),
+                    ),
+                    Text(
+                      '${user.phone} · ${user.city}',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
+                    ),
+                    Text(
+                      '${user.college} · ${user.degree} · Year ${user.year}',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
+                    ),
+                    Text(
+                      'CGPA ${user.cgpa.toStringAsFixed(1)}',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
+                    ),
+                    if (user.dreamRole.isNotEmpty)
                       Text(
-                        user.name.isEmpty ? 'Student profile' : user.name,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                        'Dream role: ${user.dreamRole}',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.sidebarText),
                       ),
-                      Text('${user.phone} · ${user.city}'),
-                      Text(
-                        '${user.college} · ${user.degree} · Year ${user.year}',
-                      ),
-                      Text('CGPA ${user.cgpa.toStringAsFixed(1)}'),
-                      if (user.dreamRole.isNotEmpty)
-                        Text('Dream role: ${user.dreamRole}'),
-                      Text(
-                        'HR visibility: '
-                        '${user.hrVisible ? 'On' : 'Off'}',
-                      ),
-                    ],
-                  ),
+                    Text(
+                      'HR visibility: ${user.hrVisible ? 'On' : 'Off'}',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
+                    ),
+                  ],
                 ),
-                FilledButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _isEditing = true;
-                      _step = 0;
-                    });
-                  },
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit profile'),
+              ),
+              FilledButton.icon(
+                onPressed: () {
+                  setState(() {
+                    _isEditing = true;
+                    _step = 0;
+                  });
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit profile'),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.onPrimary,
+                  side: const BorderSide(color: AppColors.sidebarText),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _openResumeBuilder,
-                  icon: const Icon(Icons.description_outlined),
-                  label: const Text('Build resume'),
-                ),
-              ],
-            ),
+                onPressed: _openResumeBuilder,
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('Build resume'),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
@@ -408,12 +426,34 @@ class _ProfilePageState extends State<ProfilePage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        PageHeader(
-          title: widget.user.onboardingComplete
-              ? 'Edit profile'
-              : 'Get started',
-          subtitle:
-              'Step ${_step + 1} of ${_stepTitles.length} · ${_stepTitles[_step]}',
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.sidebar,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.user.onboardingComplete ? 'Edit profile' : 'Get started',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(color: AppColors.onPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Step ${_step + 1} of ${_stepTitles.length} · ${_stepTitles[_step]}',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.sidebarText),
+              ),
+              const SizedBox(height: 16),
+              LinearProgressIndicator(
+                value: (_step + 1) / _stepTitles.length,
+                color: AppColors.onPrimary,
+                backgroundColor: AppColors.activeSidebar,
+              ),
+            ],
+          ),
         ),
         Align(
           alignment: Alignment.centerLeft,
@@ -424,14 +464,13 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 16),
-        LinearProgressIndicator(value: (_step + 1) / _stepTitles.length),
-        const SizedBox(height: 16),
         Form(key: _formKey, child: _buildStep()),
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         ],
         const SizedBox(height: 20),
@@ -888,7 +927,8 @@ class _ProfilePageState extends State<ProfilePage> {
             const SizedBox(height: 12),
             Text(
               _githubError!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
           if (_githubMessage != null) ...[
