@@ -173,11 +173,12 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        PageHeader(
+        _practiceHero(
           title: javascriptBugFixTask.title,
           subtitle: 'Optional practice. This task does not change your JavaScript test score or verification.',
         ),
         SectionCard(
+          title: 'Investigate and repair',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -191,7 +192,7 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
                 maxLines: 18,
                 autocorrect: false,
                 enableSuggestions: false,
-                style: const TextStyle(fontFamily: 'monospace'),
+                style: AppTextStyles.code,
                 decoration: const InputDecoration(
                   labelText: 'JavaScript code',
                   alignLabelWithHint: true,
@@ -245,7 +246,11 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: AppColors.fail)),
+                Text(
+                  _error!,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.fail),
+                ),
               ],
               if (result != null) ...[
                 const SizedBox(height: 16),
@@ -293,48 +298,105 @@ class _JavascriptBugFixTaskPageState extends State<JavascriptBugFixTaskPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Chip(label: Text('Optional practice')),
-                  Text(
-                    '$_score / 100',
-                    style: Theme.of(context).textTheme.displaySmall,
-                  ),
-                  const Text(
-                    'This optional task does not change your JavaScript test result or verification.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  color: AppColors.sidebar,
+                  child: Column(
                     children: [
-                      FilledButton(
-                        onPressed: _attempts.isEmpty
-                            ? null
-                            : () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        ReplayScreen(result: _replayResult()),
-                                  ),
-                                );
-                              },
-                        child: const Text('Watch replay'),
+                      Text(
+                        'Code Reviewer practice',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppColors.onPrimary),
                       ),
-                      OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        child: const Text('Back to Skill Tests'),
+                      const SizedBox(height: 8),
+                      Text(
+                        '$_score / 100',
+                        style: Theme.of(context).textTheme.displaySmall
+                            ?.copyWith(color: AppColors.onPrimary),
                       ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    children: [
+                      const Chip(
+                        label: Text(
+                          'Optional practice · no skill score impact',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'This optional task does not change your JavaScript test result or verification.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          FilledButton(
+                            onPressed: _attempts.isEmpty
+                                ? null
+                                : () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ReplayScreen(
+                                          result: _replayResult(),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                            child: const Text('Watch replay'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('Back to Skill Tests'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _practiceHero({required String title, required String subtitle}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+        ],
       ),
     );
   }
