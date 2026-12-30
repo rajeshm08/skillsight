@@ -40,16 +40,37 @@ class StudyGuidePage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const PageHeader(
-              title: 'Study Guide',
-              subtitle: 'Short lessons and practice for every skill you want to grow.',
-            ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 16),
-              child: Chip(
-                label: Text('Practice, does not affect verification'),
+            Container(
+              padding: const EdgeInsets.all(28),
+              decoration: BoxDecoration(
+                color: AppColors.sidebar,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Study Guide',
+                    style: Theme.of(context).textTheme.headlineMedium
+                        ?.copyWith(color: AppColors.onPrimary),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Short lessons and practice for every skill you want to grow.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.sidebarText),
+                  ),
+                  const SizedBox(height: 16),
+                  Chip(
+                    label: const Text('Practice, does not affect verification'),
+                    backgroundColor: AppColors.activeSidebar,
+                    labelStyle: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: AppColors.sidebarText),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(height: 24),
             ...studyGuideEntries.map((entry) {
               final topics = studyGuideTopicLessons[entry.skill]!;
               return Padding(
@@ -70,83 +91,85 @@ class StudyGuidePage extends StatelessWidget {
                             const StudyGuideTopicProgress();
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    topic.title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  topic.title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(topic.lesson),
+                                const SizedBox(height: 8),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(topic.lesson),
-                                  const SizedBox(height: 8),
-                                  Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.background,
-                                      borderRadius: BorderRadius.circular(8),
+                                  child: SelectableText(
+                                    topic.example,
+                                    style: AppTextStyles.code.copyWith(
+                                      fontSize: 13,
                                     ),
-                                    child: SelectableText(
-                                      topic.example,
-                                      style: const TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            progress.completedPractices == 0
+                                                ? 'Not practiced yet'
+                                                : '${progress.completedPractices} practice${progress.completedPractices == 1 ? '' : 's'} · latest ${progress.lastScore}%',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: AppColors.muted,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          LinearProgressIndicator(
+                                            value:
+                                                progress.completedPractices == 0
+                                                ? 0
+                                                : progress.lastScore / 100,
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              progress.completedPractices == 0
-                                                  ? 'Not practiced yet'
-                                                  : '${progress.completedPractices} practice${progress.completedPractices == 1 ? '' : 's'} · latest ${progress.lastScore}%',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall
-                                                  ?.copyWith(
-                                                    color: AppColors.muted,
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            LinearProgressIndicator(
-                                              value:
-                                                  progress.completedPractices ==
-                                                      0
-                                                  ? 0
-                                                  : progress.lastScore / 100,
-                                            ),
-                                          ],
-                                        ),
+                                    const SizedBox(width: 12),
+                                    FilledButton.tonal(
+                                      key: ValueKey(
+                                        'study-practice-${skillKey(entry.skill)}-${topic.title}',
                                       ),
-                                      const SizedBox(width: 12),
-                                      FilledButton.tonal(
-                                        key: ValueKey(
-                                          'study-practice-${skillKey(entry.skill)}-${topic.title}',
-                                        ),
-                                        onPressed: () => _openPractice(
-                                          context,
-                                          entry.skill,
-                                          topic,
-                                          progress,
-                                        ),
-                                        child: const Text('Practice'),
+                                      onPressed: () => _openPractice(
+                                        context,
+                                        entry.skill,
+                                        topic,
+                                        progress,
                                       ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                                      child: const Text('Practice'),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ),
                         );
