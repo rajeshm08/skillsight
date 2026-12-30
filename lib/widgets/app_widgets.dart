@@ -170,20 +170,17 @@ class _AppShellState extends State<AppShell> {
         color: AppColors.sidebar,
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 24, 16, 24),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 16, 24),
               child: Row(
                 children: [
-                  Icon(Icons.insights, color: AppColors.primary),
-                  SizedBox(width: 12),
+                  const Icon(Icons.insights, color: AppColors.sidebarText),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'SkillSight AI',
-                      style: TextStyle(
-                        color: AppColors.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(color: AppColors.sidebarText),
                     ),
                   ),
                 ],
@@ -203,25 +200,22 @@ class _AppShellState extends State<AppShell> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        selectedTileColor: AppColors.primary.withValues(
-                          alpha: 0.09,
-                        ),
+                        selectedTileColor: AppColors.activeSidebar,
                         leading: Icon(
                           selected
                               ? entry.value.selectedIcon
                               : entry.value.icon,
-                          color: selected ? AppColors.primary : AppColors.muted,
+                          color: AppColors.sidebarText,
                         ),
                         title: Text(
                           entry.value.label,
-                          style: TextStyle(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.text,
-                            fontWeight: selected
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                          ),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: AppColors.sidebarText,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                         ),
                         onTap: () => widget.onDestinationSelected(entry.key),
                       ),
@@ -355,7 +349,6 @@ class SkillBadge extends StatelessWidget {
         '$label${score == null ? '' : ' · $score'}'
         '${level == null ? '' : ' · $level'} · $badgeText',
       ),
-      side: BorderSide(color: color.withValues(alpha: 0.35)),
       backgroundColor: color.withValues(alpha: 0.06),
     );
   }
@@ -501,9 +494,6 @@ class JobCard extends StatelessWidget {
                   (skill) => Chip(
                     label: Text(skill),
                     backgroundColor: AppColors.pass.withValues(alpha: 0.08),
-                    side: BorderSide(
-                      color: AppColors.pass.withValues(alpha: 0.2),
-                    ),
                   ),
                 ),
               ],
@@ -521,9 +511,6 @@ class JobCard extends StatelessWidget {
                   (skill) => Chip(
                     label: Text(skill),
                     backgroundColor: AppColors.partial.withValues(alpha: 0.08),
-                    side: BorderSide(
-                      color: AppColors.partial.withValues(alpha: 0.2),
-                    ),
                   ),
                 ),
               ],
