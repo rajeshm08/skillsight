@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/public_proof_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/page_state.dart';
 
@@ -67,67 +68,133 @@ class _PublicProofPageState extends State<PublicProofPage> {
                 return ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
-                    SectionCard(
+                    Card(
+                      clipBehavior: Clip.antiAlias,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            proof.name,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            proof.skill,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            'Score',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          Text(
-                            '${proof.score}/100',
-                            style: Theme.of(context).textTheme.displaySmall,
-                          ),
-                          const SizedBox(height: 12),
-                          LinearProgressIndicator(value: proof.score / 100),
-                          const SizedBox(height: 12),
-                          Chip(label: Text('Level: ${proof.level}')),
-                          if (proof.method != null)
-                            Text(
-                              'Verification method: '
-                              '${proof.method == 'practical' ? 'Practical' : 'MCQ'}',
-                            ),
-                          if (proof.testDate != null)
-                            Text('Test date: ${_formatDate(proof.testDate!)}'),
-                          if (proof.proctoringMode != null)
-                            Text(
-                              'Proctoring mode: '
-                              '${_proctoringModeLabel(proof.proctoringMode!)}',
-                            ),
-                          if (proof.proctorWarnings != null)
-                            Text('Proctor warnings: ${proof.proctorWarnings}'),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Insights',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          for (final line in proof.insights)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 7),
-                                    child: Icon(Icons.circle, size: 6),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(24),
+                            color: AppColors.sidebar,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  proof.name,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall
+                                      ?.copyWith(color: AppColors.onPrimary),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  proof.skill,
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(color: AppColors.sidebarText),
+                                ),
+                                const SizedBox(height: 20),
+                                Text(
+                                  'VERIFIED SCORE',
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: AppColors.sidebarText,
+                                        letterSpacing: 1,
+                                      ),
+                                ),
+                                Text(
+                                  '${proof.score}/100',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .displaySmall
+                                      ?.copyWith(color: AppColors.onPrimary),
+                                ),
+                                const SizedBox(height: 12),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: LinearProgressIndicator(
+                                    value: proof.score.clamp(0, 100) / 100,
+                                    color: proof.score >= 70
+                                        ? AppColors.pass
+                                        : proof.score >= 40
+                                        ? AppColors.partial
+                                        : AppColors.fail,
+                                    backgroundColor: AppColors.activeSidebar,
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: Text(line)),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Chip(
+                                  label: Text('Level: ${proof.level}'),
+                                  backgroundColor: AppColors.primarySoft,
+                                ),
+                                if (proof.method != null)
+                                  _metadataRow(
+                                    context,
+                                    Icons.verified_outlined,
+                                    'Verification method',
+                                    proof.method == 'practical'
+                                        ? 'Practical'
+                                        : 'MCQ',
+                                  ),
+                                if (proof.testDate != null)
+                                  _metadataRow(
+                                    context,
+                                    Icons.calendar_today_outlined,
+                                    'Test date',
+                                    _formatDate(proof.testDate!),
+                                  ),
+                                if (proof.proctoringMode != null)
+                                  _metadataRow(
+                                    context,
+                                    Icons.visibility_outlined,
+                                    'Proctoring mode',
+                                    _proctoringModeLabel(proof.proctoringMode!),
+                                  ),
+                                if (proof.proctorWarnings != null)
+                                  _metadataRow(
+                                    context,
+                                    Icons.flag_outlined,
+                                    'Proctor warnings',
+                                    '${proof.proctorWarnings}',
+                                  ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Insights',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                for (final line in proof.insights)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Padding(
+                                          padding: EdgeInsets.only(top: 7),
+                                          child: Icon(
+                                            Icons.circle,
+                                            size: 6,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(child: Text(line)),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -149,6 +216,38 @@ class _PublicProofPageState extends State<PublicProofPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _metadataRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.muted),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$label: ',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.muted),
+                  ),
+                  TextSpan(text: value),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
