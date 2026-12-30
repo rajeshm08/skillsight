@@ -19,6 +19,9 @@ class CodingStep extends StatelessWidget {
     required this.onRun,
     required this.onContinue,
     required this.onPaste,
+    required this.hints,
+    required this.hintsUsed,
+    required this.onHint,
   });
 
   final TextEditingController controller;
@@ -31,15 +34,15 @@ class CodingStep extends StatelessWidget {
   final VoidCallback onRun;
   final VoidCallback onContinue;
   final VoidCallback onPaste;
+  final List<String> hints;
+  final int hintsUsed;
+  final VoidCallback onHint;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final problemCard = SectionCard(
-          title: 'Problem',
-          child: Text(problem),
-        );
+        final problemCard = SectionCard(title: 'Problem', child: Text(problem));
         final editor = _editor(context);
         if (constraints.maxWidth >= 900) {
           return Padding(
@@ -86,12 +89,11 @@ class CodingStep extends StatelessWidget {
                 autocorrect: false,
                 enableSuggestions: false,
                 style: const TextStyle(fontFamily: 'monospace'),
-                decoration: const InputDecoration(
-                  labelText: 'JavaScript code',
-                ),
+                decoration: const InputDecoration(labelText: 'JavaScript code'),
                 contextMenuBuilder: (context, editableTextState) {
-                  final items =
-                      editableTextState.contextMenuButtonItems.map((item) {
+                  final items = editableTextState.contextMenuButtonItems.map((
+                    item,
+                  ) {
                     if (item.kind != ContextMenuButtonKind.paste) {
                       return item;
                     }
@@ -119,6 +121,11 @@ class CodingStep extends StatelessWidget {
                     icon: const Icon(Icons.play_arrow),
                     label: const Text('Run'),
                   ),
+                  OutlinedButton.icon(
+                    onPressed: hintsUsed >= hints.length ? null : onHint,
+                    icon: const Icon(Icons.lightbulb_outline),
+                    label: Text('Hint ($hintsUsed/${hints.length})'),
+                  ),
                   Text('Paste events: $pasteCount (information only)'),
                 ],
               ),
@@ -128,10 +135,7 @@ class CodingStep extends StatelessWidget {
               ],
               if (error != null) ...[
                 const SizedBox(height: 12),
-                Text(
-                  error!,
-                  style: const TextStyle(color: AppColors.fail),
-                ),
+                Text(error!, style: const TextStyle(color: AppColors.fail)),
               ],
               if (results.isNotEmpty) ...[
                 const SizedBox(height: 20),
@@ -141,26 +145,26 @@ class CodingStep extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 ...results.asMap().entries.map(
-                      (entry) => Card(
-                        child: ListTile(
-                          leading: Icon(
-                            entry.value.passed
-                                ? Icons.check_circle
-                                : Icons.cancel_outlined,
-                            color: entry.value.passed
-                                ? AppColors.pass
-                                : AppColors.fail,
-                          ),
-                          title: Text('Case ${entry.key + 1}'),
-                          subtitle: Text(
-                            entry.value.error.isNotEmpty
-                                ? entry.value.error
-                                : 'Expected ${entry.value.expected}, '
-                                    'actual ${entry.value.actual}',
-                          ),
-                        ),
+                  (entry) => Card(
+                    child: ListTile(
+                      leading: Icon(
+                        entry.value.passed
+                            ? Icons.check_circle
+                            : Icons.cancel_outlined,
+                        color: entry.value.passed
+                            ? AppColors.pass
+                            : AppColors.fail,
+                      ),
+                      title: Text('Case ${entry.key + 1}'),
+                      subtitle: Text(
+                        entry.value.error.isNotEmpty
+                            ? entry.value.error
+                            : 'Expected ${entry.value.expected}, '
+                                  'actual ${entry.value.actual}',
                       ),
                     ),
+                  ),
+                ),
               ],
               const SizedBox(height: 16),
               FilledButton(

@@ -17,6 +17,12 @@ import '../../widgets/app_widgets.dart';
 import '../../widgets/coding_step.dart';
 import '../../widgets/explain_back_step.dart';
 
+const _javascriptHelpHints = <String>[
+  'Think about what makes a value distinct. Repeated copies should count only once.',
+  'You can keep track of the largest and second-largest distinct values as you scan the input.',
+  'When a value becomes the new largest, the old largest becomes second. Ignore values equal to the current largest, and return null if no second value exists.',
+];
+
 class JavascriptSkillTestPage extends StatefulWidget {
   const JavascriptSkillTestPage({super.key, this.proctoring});
 
@@ -76,6 +82,7 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
   bool _canContinueWithoutAi = false;
   bool _usingStaticQuestions = false;
   int _pasteCount = 0;
+  final List<String> _helpHintsUsed = <String>[];
   String? _error;
   String? _saveError;
   int _mcqScore = 0;
@@ -123,6 +130,7 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
     _canContinueWithoutAi = false;
     _usingStaticQuestions = false;
     _pasteCount = 0;
+    _helpHintsUsed.clear();
     _error = null;
     _saveError = null;
     _mcqScore = 0;
@@ -238,6 +246,29 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
       return;
     }
     await _generateQuestions();
+  }
+
+  Future<void> _showHelpHint() async {
+    if (_helpHintsUsed.length >= _javascriptHelpHints.length) {
+      return;
+    }
+    final hintIndex = _helpHintsUsed.length;
+    setState(() {
+      _helpHintsUsed.add('hint_${hintIndex + 1}');
+    });
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Hint ${hintIndex + 1} of ${_javascriptHelpHints.length}'),
+        content: Text(_javascriptHelpHints[hintIndex]),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _continueWithoutAi() {
@@ -382,6 +413,10 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         'level': _level,
         'attempts': _attempts.map((attempt) => attempt.toMap()).toList(),
         'pasteCount': _pasteCount,
+        'helpHintsUsed': List<String>.unmodifiable(_helpHintsUsed),
+        'allTestsPassed':
+            _codeResults.length == codeTotal &&
+            _codeResults.every((result) => result.passed),
         'questions': _questions,
         'answers': _answerControllers
             .map((controller) => controller.text.trim())
@@ -606,6 +641,9 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
           _pasteCount++;
         });
       },
+      hints: _javascriptHelpHints,
+      hintsUsed: _helpHintsUsed.length,
+      onHint: _showHelpHint,
     );
   }
 

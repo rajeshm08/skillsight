@@ -22,6 +22,8 @@ abstract class TestEvidence {
   String get feedback;
   String get journeySummary;
   DateTime? get createdAt;
+  List<String>? get helpHintsUsed => null;
+  bool? get allTestsPassed => null;
 }
 
 class CodeAttempt {

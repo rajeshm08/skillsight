@@ -491,6 +491,15 @@ class _ProofCardState extends State<ProofCard> {
             Text('Runs: ${result.attempts.length}'),
             Text('Total time: ${totalTime}s'),
             Text('Paste count: ${result.pasteCount} (information only)'),
+            if (result.allTestsPassed == true && result.helpHintsUsed != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  result.helpHintsUsed!.isEmpty
+                      ? 'Solved without hints'
+                      : 'Used ${result.helpHintsUsed!.length} hints, then solved it',
+                ),
+              ),
             if (result.attempts.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
