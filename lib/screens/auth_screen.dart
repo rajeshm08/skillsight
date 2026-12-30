@@ -300,6 +300,7 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.sidebar,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -313,13 +314,15 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(
                     'SkillSight AI',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(color: AppColors.onPrimary),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Build skills. Prove what you know.',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(context).textTheme.bodyLarge
+                        ?.copyWith(color: AppColors.sidebarText),
                   ),
                   const SizedBox(height: 24),
                   _authForm(context),

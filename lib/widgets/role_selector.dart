@@ -2,6 +2,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class RoleSelector extends StatelessWidget {
   const RoleSelector({
     super.key,
@@ -17,8 +19,16 @@ class RoleSelector extends StatelessWidget {
     return SegmentedButton<String>(
       style: ButtonStyle(
         foregroundColor: WidgetStateProperty.resolveWith((states) {
-          return states.contains(WidgetState.selected) ? Colors.white : null;
+          return states.contains(WidgetState.selected)
+              ? AppColors.onPrimary
+              : AppColors.text;
         }),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? AppColors.primary
+              : AppColors.background;
+        }),
+        side: WidgetStatePropertyAll(BorderSide.none),
       ),
       segments: const [
         ButtonSegment(
@@ -39,10 +49,7 @@ class RoleSelector extends StatelessWidget {
 }
 
 class RoleErrorMessage extends StatelessWidget {
-  const RoleErrorMessage({
-    super.key,
-    required this.message,
-  });
+  const RoleErrorMessage({super.key, required this.message});
 
   final String message;
 
@@ -50,7 +57,8 @@ class RoleErrorMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       message,
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: Theme.of(context).colorScheme.error),
     );
   }
 }
