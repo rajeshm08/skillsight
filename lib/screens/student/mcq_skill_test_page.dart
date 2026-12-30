@@ -10,6 +10,7 @@ import '../../data/skills.dart';
 import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
 import '../../services/growth_timeline_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import 'practical_skill_test_page.dart';
 
@@ -187,13 +188,11 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        PageHeader(
+        _testHero(
           title: '${widget.test.skill} test',
           subtitle:
               'Question ${_questionIndex + 1} of ${widget.test.questions.length}',
-        ),
-        LinearProgressIndicator(
-          value: (_questionIndex + 1) / widget.test.questions.length,
+          progress: (_questionIndex + 1) / widget.test.questions.length,
         ),
         const SizedBox(height: 16),
         SectionCard(
@@ -224,7 +223,8 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
         if (_error != null)
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 16),
         Wrap(
@@ -268,7 +268,7 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
+        _testHero(
           title: 'Review your answers',
           subtitle: 'Change any answer before submitting the test.',
         ),
@@ -294,7 +294,8 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
         if (_error != null)
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 16),
         Wrap(
@@ -334,6 +335,9 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
                   '$_score / 100',
                   style: Theme.of(context).textTheme.displaySmall,
                 ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: _score.clamp(0, 100) / 100),
+                const SizedBox(height: 8),
                 Text(_level),
                 const SizedBox(height: 16),
                 Text(
@@ -358,6 +362,44 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _testHero({
+    required String title,
+    required String subtitle,
+    double? progress,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 16),
+            LinearProgressIndicator(
+              value: progress,
+              color: AppColors.onPrimary,
+              backgroundColor: AppColors.activeSidebar,
+            ),
+          ],
+        ],
       ),
     );
   }
