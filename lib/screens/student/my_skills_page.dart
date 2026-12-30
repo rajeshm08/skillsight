@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../data/skills.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
@@ -34,11 +35,30 @@ class MySkillsPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
-          title: 'My Skills',
-          subtitle: 'Verified skills and skills you are currently building.',
+        Container(
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: AppColors.sidebar,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'My Skills',
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(color: AppColors.onPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Verified skills and skills you are currently building.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.sidebarText),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         SkillPassportShareCard(uid: user.uid),
         Text(
           'Strong and weak areas',
@@ -53,38 +73,44 @@ class MySkillsPage extends StatelessWidget {
               width: 300,
               child: SectionCard(
                 title: 'Strong',
-                child: Wrap(
-                  spacing: 8,
-                  children: strong
-                      .map(
-                        (skill) => SkillBadge(
-                          label: skill.skill,
-                          score: skill.score,
-                          level: skill.level,
-                          method: skill.method,
-                        ),
-                      )
-                      .toList(),
-                ),
+                child: strong.isEmpty
+                    ? const Text('A strong result will appear here.')
+                    : Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: strong
+                            .map(
+                              (skill) => SkillBadge(
+                                label: skill.skill,
+                                score: skill.score,
+                                level: skill.level,
+                                method: skill.method,
+                              ),
+                            )
+                            .toList(),
+                      ),
               ),
             ),
             SizedBox(
               width: 300,
               child: SectionCard(
                 title: 'Needs practice',
-                child: Wrap(
-                  spacing: 8,
-                  children: weak
-                      .map(
-                        (skill) => SkillBadge(
-                          label: skill.skill,
-                          score: skill.score,
-                          level: skill.level,
-                          method: skill.method,
-                        ),
-                      )
-                      .toList(),
-                ),
+                child: weak.isEmpty
+                    ? const Text('No skills are currently below 40.')
+                    : Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: weak
+                            .map(
+                              (skill) => SkillBadge(
+                                label: skill.skill,
+                                score: skill.score,
+                                level: skill.level,
+                                method: skill.method,
+                              ),
+                            )
+                            .toList(),
+                      ),
               ),
             ),
           ],
@@ -180,7 +206,7 @@ class MySkillsPage extends StatelessWidget {
                 children: [
                   SkillBadge(label: skill, selfClaimed: true),
                   if (hasSkillTest(skill))
-                    FilledButton(
+                    OutlinedButton(
                       onPressed: onTakeTest,
                       child: const Text('Take test'),
                     )
