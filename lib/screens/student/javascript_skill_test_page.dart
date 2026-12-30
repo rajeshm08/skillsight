@@ -16,6 +16,7 @@ import '../../services/growth_timeline_service.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/coding_step.dart';
 import '../../widgets/explain_back_step.dart';
+import 'what_changed_page.dart';
 
 const _javascriptHelpHints = <String>[
   'Think about what makes a value distinct. Repeated copies should count only once.',
@@ -704,6 +705,23 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
                         : 'Keep practising and try again.',
                     textAlign: TextAlign.center,
                   ),
+                  if (_codeResults.length == codeTotal &&
+                      _codeResults.every((result) => result.passed)) ...[
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => WhatChangedPage(
+                              initialCode: _codeController.text,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.change_circle_outlined),
+                      label: const Text('Try changed requirement'),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: () {

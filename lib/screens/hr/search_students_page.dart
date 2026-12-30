@@ -15,6 +15,7 @@ import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
 import '../../widgets/hr_student_insights.dart';
 import '../../widgets/reverse_viva_results.dart';
+import '../../widgets/what_changed_results.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/project_viva_badges.dart';
 import '../../widgets/proof_card.dart';
@@ -432,6 +433,8 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             ),
           const SizedBox(height: 16),
           ReverseVivaResults(uid: widget.student.uid),
+          const SizedBox(height: 16),
+          WhatChangedResults(uid: widget.student.uid),
           const SizedBox(height: 16),
           if (hrId != null)
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

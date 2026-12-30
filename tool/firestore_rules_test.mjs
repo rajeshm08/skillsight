@@ -45,6 +45,104 @@ after(async () => {
   await environment.cleanup();
 });
 
+test('changed-requirement attempts are separate, immutable, and visibility-gated', async () => {
+  const runId = randomUUID();
+  const studentId = `changed-student-${runId}`;
+  const hiddenStudentId = `changed-hidden-${runId}`;
+  const hrId = `changed-hr-${runId}`;
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const attempt = doc(
+    studentDb,
+    'whatChanged',
+    studentId,
+    'attempts',
+    `attempt-${runId}`,
+  );
+  await assertSucceeds(
+    setDoc(attempt, {
+      passed: true,
+      attempts: 2,
+      seconds: 75,
+      passedCount: 8,
+      testCount: 8,
+      date: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'whatChanged',
+        studentId,
+        'attempts',
+        `invalid-${runId}`,
+      ),
+      {
+        passed: true,
+        attempts: 1,
+        seconds: 12,
+        passedCount: 7,
+        testCount: 8,
+        date: serverTimestamp(),
+      },
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(
+        studentDb,
+        'whatChanged',
+        studentId,
+        'attempts',
+        `with-code-${runId}`,
+      ),
+      {
+        passed: true,
+        attempts: 1,
+        seconds: 12,
+        passedCount: 8,
+        testCount: 8,
+        date: serverTimestamp(),
+        code: 'function solve() {}',
+      },
+    ),
+  );
+
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  await assertSucceeds(
+    getDoc(
+      doc(hrDb, 'whatChanged', studentId, 'attempts', `attempt-${runId}`),
+    ),
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        hrDb,
+        'whatChanged',
+        hiddenStudentId,
+        'attempts',
+        `attempt-${runId}`,
+      ),
+    ),
+  );
+  await assertFails(updateDoc(attempt, { passed: false }));
+  await assertFails(deleteDoc(attempt));
+});
+
 test('Reverse Viva records are private to the owner or visible-student HR', async () => {
   const runId = randomUUID();
   const studentId = `reverse-student-${runId}`;

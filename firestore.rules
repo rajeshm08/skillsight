@@ -157,6 +157,54 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /whatChanged/{uid}/attempts/{attemptId} {
+      allow read: if signedIn()
+          && (
+            request.auth.uid == uid
+            || (
+              isHr()
+              && get(
+                /databases/$(database)/documents/users/$(uid)
+              ).data.hrVisible == true
+            )
+          );
+
+      allow create: if isStudent()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly([
+            'passed',
+            'attempts',
+            'seconds',
+            'passedCount',
+            'testCount',
+            'date'
+          ])
+          && request.resource.data.keys().hasAll([
+            'passed',
+            'attempts',
+            'seconds',
+            'passedCount',
+            'testCount',
+            'date'
+          ])
+          && request.resource.data.passed is bool
+          && request.resource.data.attempts is int
+          && request.resource.data.attempts >= 1
+          && request.resource.data.attempts <= 10000
+          && request.resource.data.seconds is int
+          && request.resource.data.seconds >= 0
+          && request.resource.data.seconds <= 86400
+          && request.resource.data.passedCount is int
+          && request.resource.data.passedCount >= 0
+          && request.resource.data.passedCount <= 8
+          && request.resource.data.testCount == 8
+          && request.resource.data.passed
+              == (request.resource.data.passedCount == 8)
+          && request.resource.data.date == request.time;
+
+      allow update, delete: if false;
+    }
+
     match /beyondCoding/{uid}/results/{areaId} {
       allow read: if signedIn()
           && (
