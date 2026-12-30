@@ -38,11 +38,30 @@ class ExplainBackStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
-          title: 'Explain-Back',
-          subtitle:
-              'Explain your code in Tamil, English or Tanglish. Language and grammar do not affect your score.',
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColors.sidebar,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Explain-Back',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(color: AppColors.onPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Explain your code in Tamil, English or Tanglish. Language and grammar do not affect your score.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: AppColors.sidebarText),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(height: 16),
         if (usingStaticQuestions)
           const Padding(
             padding: EdgeInsets.only(bottom: 16),
@@ -87,34 +106,33 @@ class ExplainBackStep extends StatelessWidget {
           )
         else
           ...questions.asMap().entries.map(
-                (entry) => SectionCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${entry.key + 1}. ${entry.value}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: answerControllers[entry.key],
-                        minLines: 3,
-                        maxLines: 6,
-                        decoration: const InputDecoration(
-                          labelText: 'Your answer',
-                        ),
-                        onChanged: (_) => onAnswerChanged(),
-                      ),
-                    ],
+            (entry) => SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${entry.key + 1}. ${entry.value}',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: answerControllers[entry.key],
+                    minLines: 3,
+                    maxLines: 6,
+                    decoration: const InputDecoration(labelText: 'Your answer'),
+                    onChanged: (_) => onAnswerChanged(),
+                  ),
+                ],
               ),
+            ),
+          ),
         if (error != null && questions.length == 2)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               error!,
-              style: const TextStyle(color: AppColors.fail),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.fail),
             ),
           ),
         const SizedBox(height: 16),

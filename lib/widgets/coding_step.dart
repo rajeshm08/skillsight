@@ -88,7 +88,7 @@ class CodingStep extends StatelessWidget {
                 maxLines: 24,
                 autocorrect: false,
                 enableSuggestions: false,
-                style: const TextStyle(fontFamily: 'monospace'),
+                style: AppTextStyles.code,
                 decoration: const InputDecoration(labelText: 'JavaScript code'),
                 contextMenuBuilder: (context, editableTextState) {
                   final items = editableTextState.contextMenuButtonItems.map((
@@ -135,7 +135,11 @@ class CodingStep extends StatelessWidget {
               ],
               if (error != null) ...[
                 const SizedBox(height: 12),
-                Text(error!, style: const TextStyle(color: AppColors.fail)),
+                Text(
+                  error!,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.fail),
+                ),
               ],
               if (results.isNotEmpty) ...[
                 const SizedBox(height: 20),
@@ -167,7 +171,7 @@ class CodingStep extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              FilledButton(
+              OutlinedButton(
                 onPressed: hasRun && !isRunning ? onContinue : null,
                 child: const Text('Continue to explain-back'),
               ),

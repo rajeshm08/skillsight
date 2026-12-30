@@ -13,6 +13,7 @@ import '../../domain/test_logic.dart';
 import '../../services/ai_service.dart';
 import '../../services/code_runner.dart';
 import '../../services/growth_timeline_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/coding_step.dart';
 import '../../widgets/explain_back_step.dart';
@@ -499,11 +500,11 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        PageHeader(
+        _testHero(
           title: 'JavaScript · Question ${_mcqIndex + 1}',
           subtitle: 'Answer all five questions, then review before coding.',
+          progress: (_mcqIndex + 1) / javascriptMcqs.length,
         ),
-        LinearProgressIndicator(value: (_mcqIndex + 1) / javascriptMcqs.length),
         const SizedBox(height: 16),
         SectionCard(
           child: Column(
@@ -535,7 +536,8 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
             padding: const EdgeInsets.only(top: 12),
             child: Text(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ),
         const SizedBox(height: 16),
@@ -580,7 +582,7 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
+        _testHero(
           title: 'Review MCQs',
           subtitle: 'Change any answer before moving on to the coding problem.',
         ),
@@ -606,7 +608,8 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         if (_error != null)
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         const SizedBox(height: 16),
         Wrap(
@@ -671,74 +674,140 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.verified_outlined, size: 64),
-                  const SizedBox(height: 16),
-                  Text(
-                    'JavaScript result',
-                    style: Theme.of(context).textTheme.headlineSmall,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: const BoxDecoration(color: AppColors.sidebar),
+                  child: Column(
+                    children: [
+                      Icon(
+                        _total >= 40
+                            ? Icons.verified_outlined
+                            : Icons.school_outlined,
+                        size: 52,
+                        color: AppColors.onPrimary,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'JavaScript result',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppColors.onPrimary),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '$_total / 100',
+                        style: Theme.of(context).textTheme.displaySmall
+                            ?.copyWith(color: AppColors.onPrimary),
+                      ),
+                      Text(
+                        _level,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.sidebarText),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    '$_total / 100',
-                    style: Theme.of(context).textTheme.displaySmall,
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('MCQ: $_mcqScore'),
+                      Text('Coding: $_codeScore'),
+                      Text(
+                        _explainScore == null
+                            ? 'Explanation not scored'
+                            : 'Explanation: $_explainScore',
+                      ),
+                      const SizedBox(height: 16),
+                      if (_feedback.isNotEmpty) ...[
+                        Text(_feedback, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                      ],
+                      Text(
+                        _total >= 40
+                            ? 'Your JavaScript skill was verified.'
+                            : 'Keep practising and try again.',
+                        textAlign: TextAlign.center,
+                      ),
+                      if (_codeResults.length == codeTotal &&
+                          _codeResults.every((result) => result.passed)) ...[
+                        const SizedBox(height: 16),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => WhatChangedPage(
+                                  initialCode: _codeController.text,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.change_circle_outlined),
+                          label: const Text('Try changed requirement'),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: () {
+                          final proctoring = widget.proctoring;
+                          if (proctoring == null) {
+                            setState(_resetTest);
+                          } else {
+                            proctoring.requestRetake();
+                          }
+                        },
+                        child: const Text('Retake'),
+                      ),
+                    ],
                   ),
-                  Text(_level),
-                  const SizedBox(height: 16),
-                  Text('MCQ: $_mcqScore'),
-                  Text('Coding: $_codeScore'),
-                  Text(
-                    _explainScore == null
-                        ? 'Explanation not scored'
-                        : 'Explanation: $_explainScore',
-                  ),
-                  const SizedBox(height: 16),
-                  Text(_feedback, textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
-                  Text(
-                    _total >= 40
-                        ? 'Your JavaScript skill was verified.'
-                        : 'Keep practising and try again.',
-                    textAlign: TextAlign.center,
-                  ),
-                  if (_codeResults.length == codeTotal &&
-                      _codeResults.every((result) => result.passed)) ...[
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => WhatChangedPage(
-                              initialCode: _codeController.text,
-                            ),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.change_circle_outlined),
-                      label: const Text('Try changed requirement'),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: () {
-                      final proctoring = widget.proctoring;
-                      if (proctoring == null) {
-                        setState(_resetTest);
-                      } else {
-                        proctoring.requestRetake();
-                      }
-                    },
-                    child: const Text('Retake'),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _testHero({
+    required String title,
+    required String subtitle,
+    double? progress,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          if (progress != null) ...[
+            const SizedBox(height: 16),
+            LinearProgressIndicator(
+              value: progress,
+              color: AppColors.onPrimary,
+              backgroundColor: AppColors.activeSidebar,
+            ),
+          ],
+        ],
       ),
     );
   }
