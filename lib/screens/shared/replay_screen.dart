@@ -128,9 +128,10 @@ class _ReplayScreenState extends State<ReplayScreen> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          PageHeader(
+          _replayHero(
             title: 'Struggle Replay',
             subtitle: 'Attempt ${_index + 1} of ${attempts.length}',
+            progress: (_index + 1) / attempts.length,
           ),
           Wrap(
             spacing: 8,
@@ -170,7 +171,7 @@ class _ReplayScreenState extends State<ReplayScreen> {
                     ),
                     child: Text(
                       '${line + 1}  ${currentLines[line]}',
-                      style: const TextStyle(fontFamily: 'monospace'),
+                      style: AppTextStyles.code,
                     ),
                   ),
               ],
@@ -181,10 +182,10 @@ class _ReplayScreenState extends State<ReplayScreen> {
             attempt.errorText.isEmpty
                 ? 'No error reported.'
                 : attempt.errorText,
-            style: TextStyle(
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: attempt.errorText.isEmpty
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.error,
+                  ? AppColors.pass
+                  : AppColors.fail,
             ),
           ),
           if (attempt.changeNote.isNotEmpty) ...[
@@ -276,5 +277,45 @@ class _ReplayScreenState extends State<ReplayScreen> {
       }
     }
     return changed;
+  }
+
+  Widget _replayHero({
+    required String title,
+    required String subtitle,
+    required double progress,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              color: AppColors.onPrimary,
+              backgroundColor: AppColors.activeSidebar,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
