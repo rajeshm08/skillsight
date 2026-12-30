@@ -214,10 +214,11 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          PageHeader(
+          _practiceHero(
             title:
                 'Practice · Question ${_questionIndex + 1} of ${_questions.length}',
             subtitle: 'Practice, does not affect verification',
+            progress: (_questionIndex + 1) / _questions.length,
           ),
           if (_offlineQuestions)
             const Padding(
@@ -227,11 +228,8 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
                 child: Chip(label: Text('Offline questions')),
               ),
             ),
-          LinearProgressIndicator(
-            value: (_questionIndex + 1) / _questions.length,
-          ),
-          const SizedBox(height: 16),
           SectionCard(
+            title: 'Question',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -299,24 +297,39 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          PageHeader(
+          _practiceHero(
             title: '${widget.skill} · ${widget.topic.title}',
             subtitle: 'Practice, does not affect verification',
+            progress: score / 100,
           ),
           SectionCard(
-            title: 'Your score',
+            title: 'Practice summary',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '$score%',
-                  style: Theme.of(context).textTheme.displaySmall,
-                ),
-                Text(
-                  '${_answers.length - wrongIndexes.length} of ${_answers.length} correct',
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$score%',
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        color: score >= 70 ? AppColors.pass : AppColors.partial,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '${_answers.length - wrongIndexes.length} of ${_answers.length} correct',
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
-                LinearProgressIndicator(value: score / 100),
+                LinearProgressIndicator(
+                  value: score / 100,
+                  color: score >= 70 ? AppColors.pass : AppColors.partial,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'Weak topic: ${wrongIndexes.isEmpty ? 'No weak topic found in this practice' : widget.topic.title}',
@@ -329,9 +342,8 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
                   const SizedBox(height: 8),
                   Text(
                     _progressError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
                 if (_isSaving) ...[
@@ -392,6 +404,46 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
                 child: const Text('New questions'),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _practiceHero({
+    required String title,
+    required String subtitle,
+    required double progress,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              color: AppColors.onPrimary,
+              backgroundColor: AppColors.activeSidebar,
+            ),
           ),
         ],
       ),
