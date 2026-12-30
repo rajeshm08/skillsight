@@ -373,12 +373,12 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
       controller: _scrollController,
       padding: const EdgeInsets.all(24),
       children: [
-        PageHeader(
+        _testHero(
           title:
               '${widget.test.skill} · Task ${_taskIndex + 1} of ${_tasks.length}',
           subtitle: 'Your MCQ score: ${widget.mcqScore}/100',
+          progress: (_taskIndex + 1) / _tasks.length,
         ),
-        LinearProgressIndicator(value: (_taskIndex + 1) / _tasks.length),
         const SizedBox(height: 16),
         SectionCard(
           title: _task.title,
@@ -460,7 +460,11 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
               ],
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: AppColors.fail)),
+                Text(
+                  _error!,
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.fail),
+                ),
               ],
               if (result != null) ...[
                 const SizedBox(height: 16),
@@ -514,7 +518,8 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
                 const SizedBox(height: 12),
                 Text(
                   _saveError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
               ],
             ],
@@ -538,7 +543,7 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
       maxLines: 18,
       autocorrect: false,
       enableSuggestions: false,
-      style: const TextStyle(fontFamily: 'monospace'),
+      style: AppTextStyles.code,
       decoration: InputDecoration(labelText: label, alignLabelWithHint: true),
       onChanged: (value) {
         onChanged(value);
@@ -570,45 +575,112 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 620),
           child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Chip(
-                    label: Text(
-                      _totalScore >= 40
-                          ? 'Verified (practical)'
-                          : 'Not verified',
-                    ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: const BoxDecoration(color: AppColors.sidebar),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${widget.test.skill} result',
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppColors.onPrimary),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '$_totalScore / 100',
+                        key: const ValueKey('practical-score'),
+                        style: Theme.of(context).textTheme.displaySmall
+                            ?.copyWith(color: AppColors.onPrimary),
+                      ),
+                      Text(
+                        _level,
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.sidebarText),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${widget.test.skill} result',
-                    style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Chip(
+                        label: Text(
+                          _totalScore >= 40
+                              ? 'Verified (practical)'
+                              : 'Not verified',
+                        ),
+                        backgroundColor: _totalScore >= 40
+                            ? AppColors.pass.withValues(alpha: 0.1)
+                            : AppColors.fail.withValues(alpha: 0.1),
+                      ),
+                      LinearProgressIndicator(
+                        value: _totalScore.clamp(0, 100) / 100,
+                      ),
+                      const SizedBox(height: 16),
+                      Text('MCQ: ${widget.mcqScore}/100'),
+                      Text('Practical: $_practicalScore/100'),
+                      const SizedBox(height: 12),
+                      Text(
+                        _totalScore >= 40
+                            ? '${widget.test.skill} was verified.'
+                            : 'Keep practising and retake the test.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _retake,
+                        child: const Text('Retake'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    '$_totalScore / 100',
-                    key: const ValueKey('practical-score'),
-                    style: Theme.of(context).textTheme.displaySmall,
-                  ),
-                  Text(_level),
-                  const SizedBox(height: 12),
-                  Text('MCQ: ${widget.mcqScore}/100'),
-                  Text('Practical: $_practicalScore/100'),
-                  Text(
-                    _totalScore >= 40
-                        ? '${widget.test.skill} was verified.'
-                        : 'Keep practising and retake the test.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(onPressed: _retake, child: const Text('Retake')),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _testHero({
+    required String title,
+    required String subtitle,
+    required double progress,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          const SizedBox(height: 16),
+          LinearProgressIndicator(
+            value: progress,
+            color: AppColors.onPrimary,
+            backgroundColor: AppColors.activeSidebar,
+          ),
+        ],
       ),
     );
   }

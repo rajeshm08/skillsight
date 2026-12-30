@@ -79,7 +79,8 @@ class _HtmlCssPreviewState extends State<HtmlCssPreview> {
           const SizedBox(height: 8),
           Text(
             _error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
         ],
       ],
