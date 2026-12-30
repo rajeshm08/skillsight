@@ -8,6 +8,7 @@ import 'package:web/web.dart' as web;
 
 import '../../domain/proctoring_logic.dart';
 import '../../services/proctoring_bridge.dart';
+import '../../theme/app_theme.dart';
 
 class ProctoredSkillTestPage extends StatefulWidget {
   const ProctoredSkillTestPage({
@@ -344,10 +345,8 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border(
-              bottom: BorderSide(color: Theme.of(context).dividerColor),
-            ),
+            color: AppColors.sidebar,
+            border: Border(bottom: BorderSide(color: AppColors.activeSidebar)),
           ),
           child: Row(
             children: [
@@ -359,7 +358,8 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                       widget.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(color: AppColors.onPrimary),
                     ),
                     const SizedBox(height: 4),
                     Wrap(
@@ -368,11 +368,13 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                       children: [
                         Text(
                           _modeLabel,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.sidebarText),
                         ),
                         Text(
                           'Warnings: ${_session.warningCount} / 3',
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.sidebarText),
                         ),
                       ],
                     ),
@@ -383,7 +385,7 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: ColoredBox(
-                  color: Colors.black,
+                  color: AppColors.codeSurface,
                   child: SizedBox(
                     width: compact ? 88 : 120,
                     height: compact ? 56 : 72,
@@ -398,7 +400,7 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                           const Center(
                             child: Icon(
                               Icons.videocam_off_outlined,
-                              color: Colors.white70,
+                              color: AppColors.onPrimary,
                             ),
                           ),
                       ],
@@ -411,12 +413,14 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                   tooltip: 'Exit test',
                   onPressed: _exitTest,
                   icon: const Icon(Icons.close),
+                  color: AppColors.sidebarText,
                 )
               else
                 IconButton(
                   tooltip: 'Back',
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back),
+                  color: AppColors.sidebarText,
                 ),
             ],
           ),
@@ -432,6 +436,7 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Card(
+            color: AppColors.sidebar,
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -439,7 +444,8 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                 children: [
                   Text(
                     'Before you start',
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(color: AppColors.onPrimary),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -447,13 +453,17 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                     'stay in this browser tab, and keep other people and cell '
                     'phones out of view. Camera checks run in this browser; '
                     'video is never recorded or uploaded.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.sidebarText),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'A camera violation must last 2 seconds before it counts. '
                     'All violations share a 5-second cooldown. Warnings 1 and '
                     '2 explain what happened. Warning 3 ends the test without '
                     'saving a score or changing an existing verified badge.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: AppColors.sidebarText),
                   ),
                   const SizedBox(height: 8),
                   CheckboxListTile(
@@ -461,23 +471,33 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                     value: _consentGiven,
                     onChanged: (value) =>
                         setState(() => _consentGiven = value ?? false),
-                    title: const Text('I understand and agree to these rules.'),
+                    activeColor: AppColors.primary,
+                    checkColor: AppColors.onPrimary,
+                    title: Text(
+                      'I understand and agree to these rules.',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.onPrimary),
+                    ),
                   ),
                   if (_cameraError != null) ...[
                     const SizedBox(height: 8),
                     Text(
                       _cameraError!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
                     ),
                   ],
                   if (_starting) ...[
                     const SizedBox(height: 12),
-                    const LinearProgressIndicator(),
+                    const LinearProgressIndicator(
+                      color: AppColors.onPrimary,
+                      backgroundColor: AppColors.activeSidebar,
+                    ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Starting the camera and loading on-device checks…',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: AppColors.sidebarText),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -485,6 +505,12 @@ class _ProctoredSkillTestPageState extends State<ProctoredSkillTestPage> {
                     spacing: 12,
                     children: [
                       OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.sidebarText,
+                          side: const BorderSide(
+                            color: AppColors.activeSidebar,
+                          ),
+                        ),
                         onPressed: () => Navigator.of(context).pop(),
                         child: const Text('Back'),
                       ),
