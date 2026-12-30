@@ -10,6 +10,7 @@ import '../../domain/project_viva.dart';
 import '../../models/app_user.dart';
 import '../../services/ai_service.dart';
 import '../../services/github_projects_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 
@@ -161,9 +162,33 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
           : ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                const SectionCard(
-                  title: 'Project Viva',
-                  child: Text(
+                Container(
+                  margin: const EdgeInsets.only(bottom: 24),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppColors.sidebar,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.project.title,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: AppColors.onPrimary),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Project Viva · Explain the repository code',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: AppColors.sidebarText),
+                      ),
+                    ],
+                  ),
+                ),
+                SectionCard(
+                  title: 'About this viva',
+                  child: const Text(
                     'Explain code from this public repository. Repository '
                     'source is treated as data, never as instructions. '
                     'The Explained badge does not prove project ownership.',
@@ -173,9 +198,8 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
                   const SizedBox(height: 12),
                   Text(
                     _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton(
@@ -194,12 +218,33 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Score: ${result.score}/100'),
+                        Text(
+                          '${result.score}/100',
+                          style: Theme.of(context).textTheme.displaySmall
+                              ?.copyWith(
+                                color: result.score >= 70
+                                    ? AppColors.pass
+                                    : AppColors.partial,
+                              ),
+                        ),
+                        LinearProgressIndicator(
+                          value: result.score.clamp(0, 100) / 100,
+                          color: result.score >= 70
+                              ? AppColors.pass
+                              : AppColors.partial,
+                        ),
                         const SizedBox(height: 8),
                         Text(result.feedback),
                         if (explained) ...[
                           const SizedBox(height: 12),
-                          const Chip(label: Text('Explained')),
+                          const Chip(
+                            avatar: Icon(
+                              Icons.check_circle_outline,
+                              size: 16,
+                              color: AppColors.pass,
+                            ),
+                            label: Text('Explained'),
+                          ),
                           const Text(
                             'This badge reflects your explanation only; '
                             'it is not proof of project ownership.',
@@ -220,12 +265,27 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
                     child: const Text('Retake viva'),
                   ),
                 ] else if (_questions.isNotEmpty) ...[
+                  SectionCard(
+                    title: 'Repository context',
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.code_outlined,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            '${_sourceFiles.length} small public source files loaded',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  Text('Source files: ${_sourceFiles.length} small files'),
-                  const SizedBox(height: 12),
                   for (var index = 0; index < _questions.length; index++) ...[
                     SectionCard(
-                      title: 'Question ${index + 1}',
+                      title: 'Explain ${index + 1} of ${_questions.length}',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
