@@ -9,6 +9,7 @@ import '../../domain/test_logic.dart';
 import '../../models/app_user.dart';
 import '../../models/test_result.dart';
 import '../../services/browser_navigation.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/achievement_proof_section.dart';
 import '../../widgets/beyond_coding_section.dart';
@@ -76,84 +77,87 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
         return ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            const PageHeader(
+            _pageHero(
               title: 'Find students',
               subtitle: 'Browse students who opted in to HR visibility.',
             ),
-            TextField(
-              decoration: const InputDecoration(
-                labelText: 'Search name, email, college, or city',
-                prefixIcon: Icon(Icons.search),
+            SectionCard(
+              title: 'Refine search',
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      labelText: 'Search name, email, college, or city',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                    onChanged: (value) => setState(() {
+                      _query = value;
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(
+                        width: 220,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _skill,
+                          decoration: const InputDecoration(labelText: 'Skill'),
+                          items: masterSkills
+                              .map(
+                                (skill) => DropdownMenuItem(
+                                  value: skill,
+                                  child: Text(skill),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _skill = value;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      SizedBox(
+                        width: 220,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _level,
+                          decoration: const InputDecoration(labelText: 'Level'),
+                          items:
+                              const ['All', 'Strong', 'Improving', 'Beginner']
+                                  .map(
+                                    (level) => DropdownMenuItem(
+                                      value: level,
+                                      child: Text(level),
+                                    ),
+                                  )
+                                  .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _level = value;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      FilterChip(
+                        label: const Text('Verified only'),
+                        selected: _verifiedOnly,
+                        onSelected: (value) {
+                          setState(() {
+                            _verifiedOnly = value;
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              onChanged: (value) => setState(() {
-                _query = value;
-              }),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                SizedBox(
-                  width: 220,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _skill,
-                    decoration: const InputDecoration(
-                      labelText: 'Skill',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: masterSkills
-                        .map(
-                          (skill) => DropdownMenuItem(
-                            value: skill,
-                            child: Text(skill),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          _skill = value;
-                        });
-                      }
-                    },
-                  ),
-                ),
-                SizedBox(
-                  width: 220,
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _level,
-                    decoration: const InputDecoration(
-                      labelText: 'Level',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const ['All', 'Strong', 'Improving', 'Beginner']
-                        .map(
-                          (level) => DropdownMenuItem(
-                            value: level,
-                            child: Text(level),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() {
-                          _level = value;
-                        });
-                      }
-                    },
-                  ),
-                ),
-                FilterChip(
-                  label: const Text('Verified only'),
-                  selected: _verifiedOnly,
-                  onSelected: (value) {
-                    setState(() {
-                      _verifiedOnly = value;
-                    });
-                  },
-                ),
-              ],
             ),
             const SizedBox(height: 16),
             if (students.isEmpty)
@@ -163,29 +167,62 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
                 (student) => Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: SectionCard(
-                    child: Column(
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          student.name.isEmpty ? student.email : student.name,
-                          style: Theme.of(context).textTheme.titleLarge,
+                        CircleAvatar(
+                          backgroundColor: AppColors.primarySoft,
+                          foregroundColor: AppColors.primary,
+                          child: Text(
+                            (student.name.isEmpty
+                                    ? student.email
+                                    : student.name)
+                                .trim()
+                                .characters
+                                .first
+                                .toUpperCase(),
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Text('${student.phone} · ${student.city}'),
-                        const SizedBox(height: 8),
-                        SkillBadge(
-                          label: _skill,
-                          score: student.verifiedSkills[_skill]?.score,
-                          level: student.verifiedSkills[_skill]?.level,
-                          method: student.verifiedSkills[_skill]?.method,
-                          selfClaimed: student.verifiedSkills[_skill] == null,
-                        ),
-                        const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: FilledButton(
-                            onPressed: () => _openStudent(student),
-                            child: const Text('View profile'),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                student.name.isEmpty
+                                    ? student.email
+                                    : student.name,
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                [
+                                  if (student.college.isNotEmpty)
+                                    student.college,
+                                  if (student.city.isNotEmpty) student.city,
+                                ].join(' · '),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.muted),
+                              ),
+                              const SizedBox(height: 8),
+                              SkillBadge(
+                                label: _skill,
+                                score: student.verifiedSkills[_skill]?.score,
+                                level: student.verifiedSkills[_skill]?.level,
+                                method: student.verifiedSkills[_skill]?.method,
+                                selfClaimed:
+                                    student.verifiedSkills[_skill] == null,
+                              ),
+                              const SizedBox(height: 12),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: FilledButton(
+                                  onPressed: () => _openStudent(student),
+                                  child: const Text('View profile'),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -196,6 +233,34 @@ class _SearchStudentsPageState extends State<SearchStudentsPage> {
           ],
         );
       },
+    );
+  }
+
+  Widget _pageHero({required String title, required String subtitle}) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+        ],
+      ),
     );
   }
 
@@ -305,17 +370,35 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          SectionCard(
-            title: widget.student.name,
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColors.sidebar,
+              borderRadius: BorderRadius.circular(20),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Email: ${widget.student.email}'),
-                Text('Phone: ${widget.student.phone}'),
-                Text('City: ${widget.student.city}'),
                 Text(
-                  'College: ${widget.student.college} · '
-                  '${widget.student.degree}',
+                  widget.student.name,
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(color: AppColors.onPrimary),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${widget.student.college} · ${widget.student.degree}',
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.sidebarText),
+                ),
+                const SizedBox(height: 16),
+                _detailLine(Icons.email_outlined, widget.student.email),
+                _detailLine(Icons.phone_outlined, widget.student.phone),
+                _detailLine(Icons.location_on_outlined, widget.student.city),
+                Text(
+                  widget.student.year,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.sidebarText),
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -323,12 +406,20 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   runSpacing: 8,
                   children: [
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.onPrimary,
+                        foregroundColor: AppColors.sidebar,
+                      ),
                       onPressed: () {
                         openInCurrentTab('mailto:${widget.student.email}');
                       },
                       child: const Text('Email'),
                     ),
                     OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.sidebarText,
+                        side: const BorderSide(color: AppColors.activeSidebar),
+                      ),
                       onPressed: widget.student.phone.isEmpty
                           ? null
                           : () {
@@ -503,9 +594,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                         if (_error != null)
                           Text(
                             _error!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
                           ),
                       ],
                     ),
@@ -513,6 +605,28 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 },
               ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _detailLine(IconData icon, String value) {
+    if (value.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AppColors.sidebarText),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.onPrimary),
+            ),
+          ),
         ],
       ),
     );
