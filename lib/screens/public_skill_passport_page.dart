@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../domain/skill_passport.dart';
 import '../services/skill_passport_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/page_state.dart';
 
@@ -69,18 +70,38 @@ class _PublicSkillPassportPageState extends State<PublicSkillPassportPage> {
                 return ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
-                    SectionCard(
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 24),
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: AppColors.sidebar,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             data.passport.name,
-                            style: Theme.of(context).textTheme.headlineSmall,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(color: AppColors.onPrimary),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Skill Passport · Shared read only',
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: AppColors.sidebarText),
+                          ),
+                          const SizedBox(height: 16),
+                          Chip(
+                            avatar: Icon(
+                              Icons.lock_outline,
+                              size: 16,
+                              color: AppColors.sidebarText,
+                            ),
+                            label: Text('Read only'),
+                            backgroundColor: AppColors.activeSidebar,
+                            labelStyle: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: AppColors.sidebarText),
                           ),
                         ],
                       ),
@@ -147,15 +168,50 @@ class _PublicSkillPassportPageState extends State<PublicSkillPassportPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(item.skill!, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: item.score!.clamp(0, 100) / 100,
+                      minHeight: 8,
+                      color: item.score! >= 70
+                          ? AppColors.pass
+                          : item.score! >= 40
+                          ? AppColors.partial
+                          : AppColors.fail,
+                      backgroundColor: AppColors.border,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text('${item.score}/100'),
+              ],
+            ),
+            const SizedBox(height: 4),
             Text(
-              '${item.score}/100 · ${item.level} · ${_method(item.method!)}',
+              '${item.level} · ${_method(item.method!)}',
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: AppColors.muted),
             ),
           ],
         ),
         'projects' => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Chip(label: Text('Explained')),
+            Chip(
+              avatar: Icon(
+                Icons.check_circle_outline,
+                size: 16,
+                color: AppColors.pass,
+              ),
+              label: Text('Explained'),
+              backgroundColor: AppColors.pass.withValues(alpha: 0.1),
+              labelStyle: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: AppColors.pass),
+            ),
             SelectableText(item.link!),
             Text('Project Viva score: ${item.score}/100'),
           ],
