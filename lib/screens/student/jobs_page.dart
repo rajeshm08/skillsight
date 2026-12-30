@@ -8,6 +8,7 @@ import '../../models/app_user.dart';
 import '../../models/demo_job.dart';
 import '../../services/demo_jobs_service.dart';
 import '../../services/user_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
 import 'job_guide_screen.dart';
@@ -271,21 +272,31 @@ class _JobList extends StatelessWidget {
               SizedBox(
                 width: 340,
                 child: ListView(
-                  children: items
-                      .map(
-                        (item) => Card(
-                          child: ListTile(
-                            selected: selected.job.id == item.job.id,
-                            title: Text(item.job.title),
-                            subtitle: Text(
-                              '${item.job.company} · ${item.job.location}',
-                            ),
-                            trailing: MatchRing(percent: item.match, size: 48),
-                            onTap: () => onSelectJob(item.job),
+                  children: items.map((item) {
+                    final isSelected = selected.job.id == item.job.id;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Card(
+                        color: isSelected
+                            ? AppColors.primarySoft
+                            : AppColors.surface,
+                        child: ListTile(
+                          selected: isSelected,
+                          selectedTileColor: AppColors.primarySoft,
+                          selectedColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
                           ),
+                          title: Text(item.job.title),
+                          subtitle: Text(
+                            '${item.job.company} · ${item.job.location}',
+                          ),
+                          trailing: MatchRing(percent: item.match, size: 48),
+                          onTap: () => onSelectJob(item.job),
                         ),
-                      )
-                      .toList(),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
               const VerticalDivider(width: 1),
