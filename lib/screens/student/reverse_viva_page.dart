@@ -85,31 +85,61 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
-              child: SectionCard(
-                title: 'Code Reviewer result',
+              child: Card(
+                clipBehavior: Clip.antiAlias,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${score.score}/100',
-                      style: Theme.of(context).textTheme.displaySmall,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      color: AppColors.sidebar,
+                      child: Column(
+                        children: [
+                          Text(
+                            'Code Reviewer result',
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(color: AppColors.onPrimary),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${score.score}/100',
+                            style: Theme.of(context).textTheme.displaySmall
+                                ?.copyWith(color: AppColors.onPrimary),
+                          ),
+                        ],
+                      ),
                     ),
-                    Text(
-                      'Buggy lines: ${score.lineCorrectCount}/${score.questionCount}',
-                    ),
-                    Text(
-                      'Reasons: ${score.reasonCorrectCount}/${score.questionCount}',
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'This practice result is separate from skill '
-                      'verification and job matching.',
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Done'),
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          LinearProgressIndicator(
+                            value: score.score.clamp(0, 100) / 100,
+                            color: score.score >= 70
+                                ? AppColors.pass
+                                : AppColors.partial,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Buggy lines: ${score.lineCorrectCount}/${score.questionCount}',
+                          ),
+                          Text(
+                            'Reasons: ${score.reasonCorrectCount}/${score.questionCount}',
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'This practice result is separate from skill '
+                            'verification and job matching.',
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            child: const Text('Done'),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -127,18 +157,15 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
       body: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          PageHeader(
+          _practiceHero(
             title: question.title,
             subtitle:
                 'Snippet ${_index + 1} of ${reverseVivaQuestions.length} · '
                 'Find the bug, explain it, and optionally suggest a fix.',
+            progress: (_index + 1) / reverseVivaQuestions.length,
           ),
-          LinearProgressIndicator(
-            value: (_index + 1) / reverseVivaQuestions.length,
-          ),
-          const SizedBox(height: 16),
           SectionCard(
-            title: 'JavaScript snippet',
+            title: 'Choose the buggy line',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -154,7 +181,7 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
                     groupValue: _selectedLines[_index],
                     title: Text(
                       '${lineIndex + 1}: ${question.lines[lineIndex]}',
-                      style: const TextStyle(fontFamily: 'monospace'),
+                      style: AppTextStyles.code,
                     ),
                     onChanged: _reviewed
                         ? null
@@ -167,7 +194,7 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
           ),
           const SizedBox(height: 16),
           SectionCard(
-            title: 'Why is that line a bug?',
+            title: 'Identify the cause',
             child: Column(
               children: [
                 for (
@@ -191,7 +218,7 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
           ),
           const SizedBox(height: 16),
           SectionCard(
-            title: 'Your possible fix (optional)',
+            title: 'Your possible fix',
             child: TextField(
               controller: _fixController,
               enabled: !_reviewed,
@@ -212,13 +239,16 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
                   const SizedBox(height: 8),
                   Text(
                     'Example fix: ${question.fixExample}',
-                    style: const TextStyle(fontFamily: 'monospace'),
+                    style: AppTextStyles.code,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Line: ${_selectedLines[_index] == question.buggyLine ? 'correct' : 'not quite'} · '
                     'Reason: ${_selectedReasons[_index] == question.correctReason ? 'correct' : 'not quite'}',
-                    style: const TextStyle(color: AppColors.primary),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -228,7 +258,8 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
             const SizedBox(height: 12),
             Text(
               _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
           ],
           const SizedBox(height: 16),
@@ -264,6 +295,46 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
                   child: Text(_isSaving ? 'Saving' : 'Finish practice'),
                 ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _practiceHero({
+    required String title,
+    required String subtitle,
+    required double progress,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(color: AppColors.onPrimary),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: AppColors.sidebarText),
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              color: AppColors.onPrimary,
+              backgroundColor: AppColors.activeSidebar,
+            ),
           ),
         ],
       ),
