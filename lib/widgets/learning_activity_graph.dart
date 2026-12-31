@@ -9,25 +9,57 @@ import 'app_widgets.dart';
 
 const _activityCellGap = 3.0;
 
-class LearningActivityGraph extends StatelessWidget {
-  const LearningActivityGraph({super.key, required this.uid});
+class LearningActivityGraph extends StatefulWidget {
+  const LearningActivityGraph({
+    super.key,
+    required this.uid,
+    this.onOpenStudyGuide,
+    this.showSample = false,
+    @visibleForTesting this.daysStream,
+  });
 
   final String uid;
+  final VoidCallback? onOpenStudyGuide;
+  final bool showSample;
+  @visibleForTesting
+  final Stream<List<LearningActivityDay>>? daysStream;
+
+  @override
+  State<LearningActivityGraph> createState() => _LearningActivityGraphState();
+}
+
+class _LearningActivityGraphState extends State<LearningActivityGraph> {
+  bool _showSample = false;
 
   @override
   Widget build(BuildContext context) {
     final today = DateTime.now();
     final start = learningActivityStart(today);
-    late final Stream<QuerySnapshot<Map<String, dynamic>>> activityStream;
+    late final Stream<List<LearningActivityDay>> activityStream;
     try {
-      activityStream = FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('learningActivity')
-          .where('date', isGreaterThanOrEqualTo: learningActivityDateKey(start))
-          .where('date', isLessThanOrEqualTo: learningActivityDateKey(today))
-          .orderBy('date')
-          .snapshots();
+      activityStream =
+          widget.daysStream ??
+          FirebaseFirestore.instance
+              .collection('users')
+              .doc(widget.uid)
+              .collection('learningActivity')
+              .where(
+                'date',
+                isGreaterThanOrEqualTo: learningActivityDateKey(start),
+              )
+              .where(
+                'date',
+                isLessThanOrEqualTo: learningActivityDateKey(today),
+              )
+              .orderBy('date')
+              .snapshots()
+              .map(
+                (snapshot) => snapshot.docs
+                    .map(
+                      (doc) => LearningActivityDay.fromMap(doc.id, doc.data()),
+                    )
+                    .toList(),
+              );
     } on FirebaseException catch (error) {
       return SectionCard(
         title: 'Learning activity',
@@ -36,7 +68,7 @@ class LearningActivityGraph extends StatelessWidget {
         ),
       );
     }
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    return StreamBuilder<List<LearningActivityDay>>(
       stream: activityStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -52,16 +84,24 @@ class LearningActivityGraph extends StatelessWidget {
           );
         }
         try {
-          final days = snapshot.data!.docs
-              .map((doc) => LearningActivityDay.fromMap(doc.id, doc.data()))
-              .toList();
-          final summary = LearningActivitySummary.fromDays(days, today: today);
+          final summary = LearningActivitySummary.fromDays(
+            snapshot.data!,
+            today: today,
+          );
+          if (summary.activeDays == 0) {
+            return _emptyActivity(context, today, start);
+          }
           return SectionCard(
             title: 'Learning activity',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _activityCalendar(context, summary, today, start),
+                _activityCalendar(
+                  context,
+                  _countsByDate(summary.days),
+                  today,
+                  start,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   '${summary.activeDays} active days · '
@@ -101,9 +141,92 @@ class LearningActivityGraph extends StatelessWidget {
     );
   }
 
+  Widget _emptyActivity(
+    BuildContext context,
+    DateTime today,
+    DateTime visibleStart,
+  ) {
+    return SectionCard(
+      title: 'Learning activity',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'No activity yet. Finish one practice to start your streak.',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (widget.onOpenStudyGuide != null)
+                FilledButton.icon(
+                  onPressed: widget.onOpenStudyGuide,
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('Study Guide'),
+                ),
+              if (widget.showSample)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() {
+                      _showSample = !_showSample;
+                    });
+                  },
+                  icon: Icon(
+                    _showSample
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  label: Text(_showSample ? 'Hide sample' : 'See sample'),
+                ),
+            ],
+          ),
+          if (_showSample && widget.showSample) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Sample, not your data',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            _activityCalendar(
+              context,
+              _sampleCounts(today, visibleStart),
+              today,
+              visibleStart,
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            'Shows learning effort, not skill level',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Map<String, int> _countsByDate(Iterable<LearningActivityDay> days) {
+    return <String, int>{
+      for (final day in days) learningActivityDateKey(day.date): day.total,
+    };
+  }
+
+  Map<String, int> _sampleCounts(DateTime today, DateTime visibleStart) {
+    final counts = <String, int>{};
+    final dayCount = today.difference(visibleStart).inDays + 1;
+    for (var offset = 0; offset < dayCount; offset++) {
+      if (offset % 4 == 0 || offset % 9 == 2) {
+        final date = today.subtract(Duration(days: offset));
+        counts[learningActivityDateKey(date)] = offset % 6 + 1;
+      }
+    }
+    return counts;
+  }
+
   Widget _activityCalendar(
     BuildContext context,
-    LearningActivitySummary summary,
+    Map<String, int> counts,
     DateTime today,
     DateTime visibleStart,
   ) {
@@ -112,10 +235,6 @@ class LearningActivityGraph extends StatelessWidget {
     );
     final calendarEnd = today.add(Duration(days: 6 - (today.weekday % 7)));
     final weekCount = (calendarEnd.difference(calendarStart).inDays + 1) ~/ 7;
-    final counts = <String, int>{
-      for (final day in summary.days)
-        learningActivityDateKey(day.date): day.total,
-    };
     final weekdayLabels = <String>['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     final months = <String>[
       'Jan',
