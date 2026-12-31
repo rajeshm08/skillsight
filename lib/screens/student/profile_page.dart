@@ -18,10 +18,9 @@ import 'project_viva_page.dart';
 import 'resume_builder_page.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key, required this.user, this.onOpenStudyGuide});
+  const ProfilePage({super.key, required this.user});
 
   final AppUser user;
-  final VoidCallback? onOpenStudyGuide;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -315,11 +314,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
         const SizedBox(height: 16),
-        LearningActivityGraph(
-          uid: user.uid,
-          onOpenStudyGuide: widget.onOpenStudyGuide,
-          showSample: true,
-        ),
+        LearningActivityGraph(uid: user.uid),
         const SizedBox(height: 16),
         SectionCard(
           title: 'Skills',

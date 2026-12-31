@@ -141,10 +141,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
           onTakeTest: () => _selectDestination(2),
         );
       case 4:
-        return ProfilePage(
-          user: user,
-          onOpenStudyGuide: () => _selectDestination(6),
-        );
+        return ProfilePage(user: user);
       case 5:
         return SkillMapPage(onTakeTest: () => _selectDestination(2));
       case 6:
