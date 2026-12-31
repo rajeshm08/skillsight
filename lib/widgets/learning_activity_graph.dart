@@ -3,6 +3,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../domain/growth_timeline.dart';
 import '../domain/learning_activity.dart';
 import '../theme/app_theme.dart';
 import 'app_widgets.dart';
@@ -15,14 +16,19 @@ class LearningActivityGraph extends StatefulWidget {
     required this.uid,
     this.onOpenStudyGuide,
     this.showSample = false,
+    this.isHrView = false,
     @visibleForTesting this.daysStream,
+    @visibleForTesting this.scoreHistoryStream,
   });
 
   final String uid;
   final VoidCallback? onOpenStudyGuide;
   final bool showSample;
+  final bool isHrView;
   @visibleForTesting
   final Stream<List<LearningActivityDay>>? daysStream;
+  @visibleForTesting
+  final Stream<List<GrowthAttempt>>? scoreHistoryStream;
 
   @override
   State<LearningActivityGraph> createState() => _LearningActivityGraphState();
@@ -36,6 +42,7 @@ class _LearningActivityGraphState extends State<LearningActivityGraph> {
     final today = DateTime.now();
     final start = learningActivityStart(today);
     late final Stream<List<LearningActivityDay>> activityStream;
+    late final Stream<List<GrowthAttempt>> scoreHistoryStream;
     try {
       activityStream =
           widget.daysStream ??
@@ -60,6 +67,26 @@ class _LearningActivityGraphState extends State<LearningActivityGraph> {
                     )
                     .toList(),
               );
+      scoreHistoryStream =
+          widget.scoreHistoryStream ??
+          FirebaseFirestore.instance
+              .collection('skillGrowth')
+              .doc(widget.uid)
+              .collection('attempts')
+              .where('date', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+              .where(
+                'date',
+                isLessThan: Timestamp.fromDate(
+                  DateTime(today.year, today.month, today.day + 1),
+                ),
+              )
+              .orderBy('date')
+              .snapshots()
+              .map(
+                (snapshot) => snapshot.docs
+                    .map((doc) => GrowthAttempt.fromMap(doc.data()))
+                    .toList(),
+              );
     } on FirebaseException catch (error) {
       return SectionCard(
         title: 'Learning activity',
@@ -70,74 +97,100 @@ class _LearningActivityGraphState extends State<LearningActivityGraph> {
     }
     return StreamBuilder<List<LearningActivityDay>>(
       stream: activityStream,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
+      builder: (context, activitySnapshot) {
+        if (activitySnapshot.hasError) {
           return SectionCard(
             title: 'Learning activity',
-            child: Text('Unable to load learning activity: ${snapshot.error}'),
+            child: Text(
+              'Unable to load learning activity: ${activitySnapshot.error}',
+            ),
           );
         }
-        if (!snapshot.hasData) {
+        if (!activitySnapshot.hasData) {
           return const SectionCard(
             title: 'Learning activity',
             child: LinearProgressIndicator(),
           );
         }
-        try {
-          final summary = LearningActivitySummary.fromDays(
-            snapshot.data!,
-            today: today,
-          );
-          if (summary.activeDays == 0) {
-            return _emptyActivity(context, today, start);
-          }
-          return SectionCard(
-            title: 'Learning activity',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _activityCalendar(
-                  context,
-                  _countsByDate(summary.days),
-                  today,
-                  start,
+        return StreamBuilder<List<GrowthAttempt>>(
+          stream: scoreHistoryStream,
+          builder: (context, historySnapshot) {
+            if (historySnapshot.hasError) {
+              return SectionCard(
+                title: 'Learning activity',
+                child: Text(
+                  'Unable to load saved test history: ${historySnapshot.error}',
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  '${summary.activeDays} active days · '
-                  '${summary.currentStreak} day current streak',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: LearningActivityType.values
-                      .map(
-                        (type) => Chip(
-                          label: Text('${type.label}: ${summary.totals[type]}'),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Shows learning effort, not skill level',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.muted),
-                ),
-              ],
-            ),
-          );
-        } on FormatException catch (error) {
-          return SectionCard(
-            title: 'Learning activity',
-            child: Text(
-              'Unable to display learning activity: ${error.message}',
-            ),
-          );
-        }
+              );
+            }
+            if (!historySnapshot.hasData) {
+              return const SectionCard(
+                title: 'Learning activity',
+                child: LinearProgressIndicator(),
+              );
+            }
+            return _buildActivity(
+              context,
+              recordedDays: activitySnapshot.data!,
+              scoreHistory: historySnapshot.data!,
+              today: today,
+              start: start,
+            );
+          },
+        );
       },
+    );
+  }
+
+  Widget _buildActivity(
+    BuildContext context, {
+    required List<LearningActivityDay> recordedDays,
+    required List<GrowthAttempt> scoreHistory,
+    required DateTime today,
+    required DateTime start,
+  }) {
+    final days = mergeLearningActivityDays(
+      recordedDays: recordedDays,
+      scoreHistory: scoreHistory,
+      fromDate: start,
+      throughDate: today,
+    );
+    final summary = LearningActivitySummary.fromDays(days, today: today);
+    if (summary.activeDays == 0) {
+      return _emptyActivity(context, today, start);
+    }
+    return SectionCard(
+      title: 'Learning activity',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _activityCalendar(context, _countsByDate(summary.days), today, start),
+          const SizedBox(height: 12),
+          Text(
+            '${summary.activeDays} active days · '
+            '${summary.currentStreak} day current streak',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: LearningActivityType.values
+                .map(
+                  (type) => Chip(
+                    label: Text('${type.label}: ${summary.totals[type]}'),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Shows learning effort, not skill level',
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppColors.muted),
+          ),
+        ],
+      ),
     );
   }
 
@@ -146,42 +199,47 @@ class _LearningActivityGraphState extends State<LearningActivityGraph> {
     DateTime today,
     DateTime visibleStart,
   ) {
+    final isHrView = widget.isHrView;
     return SectionCard(
       title: 'Learning activity',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'No activity yet. Finish one practice to start your streak.',
+          Text(
+            isHrView
+                ? 'No learning activity recorded yet.'
+                : 'No activity yet. Finish one practice to start your streak.',
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (widget.onOpenStudyGuide != null)
-                FilledButton.icon(
-                  onPressed: widget.onOpenStudyGuide,
-                  icon: const Icon(Icons.menu_book_outlined),
-                  label: const Text('Study Guide'),
-                ),
-              if (widget.showSample)
-                OutlinedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _showSample = !_showSample;
-                    });
-                  },
-                  icon: Icon(
-                    _showSample
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+          if (!isHrView) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (widget.onOpenStudyGuide != null)
+                  FilledButton.icon(
+                    onPressed: widget.onOpenStudyGuide,
+                    icon: const Icon(Icons.menu_book_outlined),
+                    label: const Text('Study Guide'),
                   ),
-                  label: Text(_showSample ? 'Hide sample' : 'See sample'),
-                ),
-            ],
-          ),
-          if (_showSample && widget.showSample) ...[
+                if (widget.showSample)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        _showSample = !_showSample;
+                      });
+                    },
+                    icon: Icon(
+                      _showSample
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    label: Text(_showSample ? 'Hide sample' : 'See sample'),
+                  ),
+              ],
+            ),
+          ],
+          if (_showSample && widget.showSample && !isHrView) ...[
             const SizedBox(height: 16),
             Text(
               'Sample, not your data',

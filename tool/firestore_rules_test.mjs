@@ -510,9 +510,46 @@ test('learning activity is owner-written, retry-safe, and visible only to opted-
   await assertSucceeds(
     getDocs(collection(hrDb, 'users', studentId, 'learningActivity')),
   );
+  await assertSucceeds(
+    getDoc(
+      doc(
+        hrDb,
+        'users',
+        studentId,
+        'learningActivity',
+        dayId,
+        'events',
+        eventId,
+      ),
+    ),
+  );
+  await assertSucceeds(
+    getDocs(
+      collection(
+        hrDb,
+        'users',
+        studentId,
+        'learningActivity',
+        dayId,
+        'events',
+      ),
+    ),
+  );
   await assertFails(
     getDocs(
       collection(hrDb, 'users', hiddenStudentId, 'learningActivity'),
+    ),
+  );
+  await assertFails(
+    getDocs(
+      collection(
+        hrDb,
+        'users',
+        hiddenStudentId,
+        'learningActivity',
+        dayId,
+        'events',
+      ),
     ),
   );
   await assertFails(deleteDoc(dayRef));

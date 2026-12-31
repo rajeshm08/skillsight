@@ -1,6 +1,10 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skillsight/domain/growth_timeline.dart';
+import 'package:skillsight/widgets/growth_timeline.dart';
 
 void main() {
   group('Growth timeline', () {
@@ -44,6 +48,46 @@ void main() {
         () => GrowthAttempt.fromMap({'skill': 'Python', 'score': 80}),
         throwsFormatException,
       );
+    });
+
+    testWidgets('HR score labels span the chart height', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 700,
+                child: GrowthTimelineContent(
+                  isHrView: true,
+                  attempts: <GrowthAttempt>[
+                    GrowthAttempt(
+                      skill: 'Python',
+                      score: 100,
+                      date: DateTime(2026, 1, 1),
+                    ),
+                    GrowthAttempt(
+                      skill: 'Python',
+                      score: 50,
+                      date: DateTime(2026, 2, 1),
+                    ),
+                    GrowthAttempt(
+                      skill: 'Python',
+                      score: 0,
+                      date: DateTime(2026, 3, 1),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final top = tester.getCenter(find.text('100')).dy;
+      final middle = tester.getCenter(find.text('50')).dy;
+      final bottom = tester.getCenter(find.text('0')).dy;
+      expect(middle - top, greaterThan(40));
+      expect(bottom - middle, closeTo(middle - top, 0.1));
     });
   });
 }

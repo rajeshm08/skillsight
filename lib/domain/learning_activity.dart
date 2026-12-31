@@ -1,3 +1,5 @@
+import 'growth_timeline.dart';
+
 enum LearningActivityType {
   studyPractice,
   skillTest,
@@ -106,6 +108,70 @@ DateTime learningActivityStart(DateTime today) {
 }
 
 String learningActivityDateKey(DateTime date) => _dateKey(date);
+
+List<LearningActivityDay> mergeLearningActivityDays({
+  required Iterable<LearningActivityDay> recordedDays,
+  required Iterable<GrowthAttempt> scoreHistory,
+  required DateTime fromDate,
+  required DateTime throughDate,
+}) {
+  final firstDateKey = _dateKey(fromDate);
+  final lastDateKey = _dateKey(throughDate);
+  final countsByDate = <String, Map<String, int>>{};
+
+  Map<String, int> countsFor(String dateKey) {
+    return countsByDate.putIfAbsent(
+      dateKey,
+      () => <String, int>{
+        for (final type in LearningActivityType.values) type.key: 0,
+      },
+    );
+  }
+
+  for (final day in recordedDays) {
+    final dateKey = _dateKey(day.date);
+    if (dateKey.compareTo(firstDateKey) < 0 ||
+        dateKey.compareTo(lastDateKey) > 0) {
+      continue;
+    }
+    final counts = countsFor(dateKey);
+    for (final type in LearningActivityType.values) {
+      // Saved score history is authoritative for skill tests, including tests
+      // recorded before Learning Activity; this prevents counting them twice.
+      counts[type.key] = type == LearningActivityType.skillTest
+          ? 0
+          : day.counts[type]!;
+    }
+  }
+
+  for (final attempt in scoreHistory) {
+    final date = attempt.date.toLocal();
+    final dateKey = _dateKey(date);
+    if (dateKey.compareTo(firstDateKey) < 0 ||
+        dateKey.compareTo(lastDateKey) > 0) {
+      continue;
+    }
+    final counts = countsFor(dateKey);
+    counts[LearningActivityType.skillTest.key] =
+        counts[LearningActivityType.skillTest.key]! + 1;
+  }
+
+  final days =
+      countsByDate.entries
+          .where((entry) => entry.value.values.any((count) => count > 0))
+          .map(
+            (entry) => LearningActivityDay(
+              date: DateTime.parse(entry.key),
+              counts: <LearningActivityType, int>{
+                for (final type in LearningActivityType.values)
+                  type: entry.value[type.key]!,
+              },
+            ),
+          )
+          .toList()
+        ..sort((first, second) => first.date.compareTo(second.date));
+  return days;
+}
 
 int _currentStreak(Set<String> activeDates, DateTime today) {
   var cursor = DateTime(today.year, today.month, today.day);

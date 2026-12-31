@@ -442,7 +442,11 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             GrowthTimeline(uid: widget.student.uid, isHrView: true),
             const SizedBox(height: 16),
             if (widget.student.hrVisible) ...[
-              LearningActivityGraph(uid: widget.student.uid, showSample: false),
+              LearningActivityGraph(
+                uid: widget.student.uid,
+                showSample: false,
+                isHrView: true,
+              ),
               const SizedBox(height: 16),
             ],
             if (widget.student.projects.isNotEmpty)

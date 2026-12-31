@@ -130,9 +130,12 @@ class GrowthTimelineContent extends StatelessWidget {
                         ? CrossAxisAlignment.start
                         : CrossAxisAlignment.stretch,
                     children: [
-                      const Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [Text('100'), Text('50'), Text('0')],
+                      const SizedBox(
+                        height: 120,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [Text('100'), Text('50'), Text('0')],
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(

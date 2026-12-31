@@ -947,8 +947,7 @@ service cloud.firestore {
         allow delete: if false;
 
         match /events/{eventId} {
-          allow get: if signedIn() && request.auth.uid == uid;
-          allow list: if false;
+          allow get, list: if canReadLearningActivity(uid);
           allow create: if isStudent()
               && request.auth.uid == uid
               && validLearningActivityEventCreate(uid, dayId, eventId);
