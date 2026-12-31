@@ -6,10 +6,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/learning_activity.dart';
 import '../../domain/project_viva.dart';
 import '../../models/app_user.dart';
 import '../../services/ai_service.dart';
 import '../../services/github_projects_service.dart';
+import '../../services/learning_activity_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
@@ -33,10 +35,15 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
   bool _isScoring = false;
   String? _error;
   ExplainResult? _result;
+  late String _activityEventId;
+  DateTime? _activityOccurredAt;
 
   @override
   void initState() {
     super.initState();
+    _activityEventId = LearningActivityService.newEventId(
+      LearningActivityType.projectViva,
+    );
     unawaited(_loadViva());
   }
 
@@ -49,6 +56,10 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
   }
 
   Future<void> _loadViva() async {
+    _activityEventId = LearningActivityService.newEventId(
+      LearningActivityType.projectViva,
+    );
+    _activityOccurredAt = null;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -98,6 +109,7 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
       });
       return;
     }
+    _activityOccurredAt ??= DateTime.now();
     setState(() {
       _isScoring = true;
       _error = null;
@@ -126,6 +138,12 @@ class _ProjectVivaPageState extends State<ProjectVivaPage> {
             'score': result.score,
             'date': FieldValue.serverTimestamp(),
           });
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.projectViva,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
       if (!mounted) {
         return;
       }

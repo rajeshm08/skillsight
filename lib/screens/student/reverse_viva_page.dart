@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/learning_activity.dart';
 import '../../domain/reverse_viva.dart';
+import '../../services/learning_activity_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 
@@ -24,6 +26,10 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
   bool _isSaving = false;
   String? _error;
   ReverseVivaScore? _score;
+  DateTime? _activityOccurredAt;
+  late final String _activityEventId = LearningActivityService.newEventId(
+    LearningActivityType.reverseViva,
+  );
 
   @override
   void dispose() {
@@ -41,6 +47,7 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
       selectedLines: _selectedLines.cast<int>(),
       selectedReasons: _selectedReasons.cast<int>(),
     );
+    _activityOccurredAt ??= DateTime.now();
     setState(() {
       _isSaving = true;
       _error = null;
@@ -56,6 +63,12 @@ class _ReverseVivaPageState extends State<ReverseVivaPage> {
             'reasonCorrectCount': score.reasonCorrectCount,
             'date': FieldValue.serverTimestamp(),
           });
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.reverseViva,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
       if (mounted) {
         setState(() => _score = score);
       }

@@ -10,9 +10,11 @@ import '../../data/seed.dart';
 import '../../data/skills.dart';
 import '../../domain/proctoring_logic.dart';
 import '../../domain/test_logic.dart';
+import '../../domain/learning_activity.dart';
 import '../../services/ai_service.dart';
 import '../../services/code_runner.dart';
 import '../../services/growth_timeline_service.dart';
+import '../../services/learning_activity_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/coding_step.dart';
@@ -95,6 +97,8 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
   String _level = '';
   String _feedback = '';
   late DateTime _startedAt;
+  late String _activityEventId;
+  DateTime? _activityOccurredAt;
   int get mcqTotal => javascriptMcqs.length;
   int get codeTotal => javascriptTestCases.length;
 
@@ -102,6 +106,9 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
   void initState() {
     super.initState();
     _startedAt = DateTime.now();
+    _activityEventId = LearningActivityService.newEventId(
+      LearningActivityType.skillTest,
+    );
   }
 
   @override
@@ -114,6 +121,10 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
   }
 
   void _resetTest() {
+    _activityOccurredAt = null;
+    _activityEventId = LearningActivityService.newEventId(
+      LearningActivityType.skillTest,
+    );
     _codeController.text = javascriptCodingStarter;
     _mcqAnswers.fillRange(0, _mcqAnswers.length, null);
     _mcqIndex = 0;
@@ -293,6 +304,7 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
       return;
     }
 
+    _activityOccurredAt ??= DateTime.now();
     setState(() {
       _isScoring = true;
       _canContinueWithoutAi = false;
@@ -447,6 +459,12 @@ class _SkillTestPageState extends State<JavascriptSkillTestPage> {
         score: _total,
       );
       await batch.commit();
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.skillTest,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
     } catch (error, stackTrace) {
       debugPrint('JavaScript result save error: $error');
       debugPrintStack(stackTrace: stackTrace, label: 'JavaScript save stack');

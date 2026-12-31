@@ -11,6 +11,7 @@ import '../../services/user_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/achievement_proof_section.dart';
+import '../../widgets/learning_activity_graph.dart';
 import '../../widgets/page_state.dart';
 import '../../widgets/project_viva_badges.dart';
 import 'project_viva_page.dart';
@@ -312,6 +313,8 @@ class _ProfilePageState extends State<ProfilePage> {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+        LearningActivityGraph(uid: user.uid),
         const SizedBox(height: 16),
         SectionCard(
           title: 'Skills',

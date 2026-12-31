@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/learning_activity.dart';
 import '../../domain/beyond_coding.dart';
+import '../../services/learning_activity_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
@@ -28,8 +30,13 @@ class _BeyondCodingPageState extends State<BeyondCodingPage> {
   bool _isSaving = false;
   bool _saved = false;
   String? _saveError;
+  DateTime? _activityOccurredAt;
+  late final String _activityEventId = LearningActivityService.newEventId(
+    LearningActivityType.beyondCoding,
+  );
 
   Future<void> _finish() async {
+    _activityOccurredAt ??= DateTime.now();
     final score = scoreBeyondCoding(widget.area, _answers);
     setState(() {
       _score = score;
@@ -60,6 +67,12 @@ class _BeyondCodingPageState extends State<BeyondCodingPage> {
             'score': score,
             'date': FieldValue.serverTimestamp(),
           });
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.beyondCoding,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
       if (!mounted) {
         return;
       }

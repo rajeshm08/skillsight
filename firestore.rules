@@ -41,6 +41,212 @@ service cloud.firestore {
           );
     }
 
+    function canReadLearningActivity(uid) {
+          return signedIn()
+              && (
+                request.auth.uid == uid
+                || (
+                  isHr()
+                  && get(
+                    /databases/$(database)/documents/users/$(uid)
+                  ).data.hrVisible == true
+                )
+              );
+    }
+
+    function isLearningActivityType(activityType) {
+          return activityType in [
+            'studyPractice',
+            'skillTest',
+            'reverseViva',
+            'beyondCoding',
+            'projectViva'
+          ];
+    }
+
+    function validLearningActivityShape(dayId, data) {
+          return data.keys().hasOnly([
+                'date',
+                'studyPractice',
+                'skillTest',
+                'reverseViva',
+                'beyondCoding',
+                'projectViva',
+                'lastEventIds',
+                'updatedAt'
+              ])
+              && data.keys().hasAll([
+                'date',
+                'studyPractice',
+                'skillTest',
+                'reverseViva',
+                'beyondCoding',
+                'projectViva',
+                'lastEventIds',
+                'updatedAt'
+              ])
+              && data.date is string
+              && data.date == dayId
+              && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && data.studyPractice is int
+              && data.studyPractice >= 0
+              && data.skillTest is int
+              && data.skillTest >= 0
+              && data.reverseViva is int
+              && data.reverseViva >= 0
+              && data.beyondCoding is int
+              && data.beyondCoding >= 0
+              && data.projectViva is int
+              && data.projectViva >= 0
+              && data.lastEventIds is map
+              && data.lastEventIds.keys().hasOnly([
+                'studyPractice',
+                'skillTest',
+                'reverseViva',
+                'beyondCoding',
+                'projectViva'
+              ])
+              && data.lastEventIds.keys().hasAll([
+                'studyPractice',
+                'skillTest',
+                'reverseViva',
+                'beyondCoding',
+                'projectViva'
+              ])
+              && data.lastEventIds.studyPractice is string
+              && data.lastEventIds.skillTest is string
+              && data.lastEventIds.reverseViva is string
+              && data.lastEventIds.beyondCoding is string
+              && data.lastEventIds.projectViva is string
+              && data.updatedAt == request.time;
+    }
+
+    function validLearningActivityEventAfter(uid, dayId, eventId, activityType) {
+          let eventPath = /databases/$(database)/documents/users/$(uid)/learningActivity/$(dayId)/events/$(eventId);
+          return eventId is string
+              && eventId.size() > 0
+              && existsAfter(eventPath)
+              && getAfter(eventPath).data.type == activityType
+              && getAfter(eventPath).data.createdAt == request.time;
+    }
+
+    function validLearningActivityCreate(uid, dayId) {
+          let data = request.resource.data;
+          return validLearningActivityShape(dayId, data)
+              && data.studyPractice
+                  + data.skillTest
+                  + data.reverseViva
+                  + data.beyondCoding
+                  + data.projectViva == 1
+              && (
+                (
+                  data.studyPractice == 1
+                  && data.lastEventIds.studyPractice.size() > 0
+                  && data.lastEventIds.skillTest == ''
+                  && data.lastEventIds.reverseViva == ''
+                  && data.lastEventIds.beyondCoding == ''
+                  && data.lastEventIds.projectViva == ''
+                  && validLearningActivityEventAfter(
+                    uid,
+                    dayId,
+                    data.lastEventIds.studyPractice,
+                    'studyPractice'
+                  )
+                )
+                || (
+                  data.skillTest == 1
+                  && data.lastEventIds.studyPractice == ''
+                  && data.lastEventIds.skillTest.size() > 0
+                  && data.lastEventIds.reverseViva == ''
+                  && data.lastEventIds.beyondCoding == ''
+                  && data.lastEventIds.projectViva == ''
+                  && validLearningActivityEventAfter(
+                    uid,
+                    dayId,
+                    data.lastEventIds.skillTest,
+                    'skillTest'
+                  )
+                )
+                || (
+                  data.reverseViva == 1
+                  && data.lastEventIds.studyPractice == ''
+                  && data.lastEventIds.skillTest == ''
+                  && data.lastEventIds.reverseViva.size() > 0
+                  && data.lastEventIds.beyondCoding == ''
+                  && data.lastEventIds.projectViva == ''
+                  && validLearningActivityEventAfter(
+                    uid,
+                    dayId,
+                    data.lastEventIds.reverseViva,
+                    'reverseViva'
+                  )
+                )
+                || (
+                  data.beyondCoding == 1
+                  && data.lastEventIds.studyPractice == ''
+                  && data.lastEventIds.skillTest == ''
+                  && data.lastEventIds.reverseViva == ''
+                  && data.lastEventIds.beyondCoding.size() > 0
+                  && data.lastEventIds.projectViva == ''
+                  && validLearningActivityEventAfter(
+                    uid,
+                    dayId,
+                    data.lastEventIds.beyondCoding,
+                    'beyondCoding'
+                  )
+                )
+                || (
+                  data.projectViva == 1
+                  && data.lastEventIds.studyPractice == ''
+                  && data.lastEventIds.skillTest == ''
+                  && data.lastEventIds.reverseViva == ''
+                  && data.lastEventIds.beyondCoding == ''
+                  && data.lastEventIds.projectViva.size() > 0
+                  && validLearningActivityEventAfter(
+                    uid,
+                    dayId,
+                    data.lastEventIds.projectViva,
+                    'projectViva'
+                  )
+                )
+              );
+    }
+
+    function validLearningActivityIncrement(uid, dayId, activityType) {
+          let data = request.resource.data;
+          let oldData = resource.data;
+          let eventId = data.lastEventIds[activityType];
+          return data.diff(oldData).affectedKeys().hasOnly([
+                activityType,
+                'lastEventIds',
+                'updatedAt'
+              ])
+              && data[activityType] == oldData[activityType] + 1
+              && data.lastEventIds.diff(oldData.lastEventIds)
+                  .affectedKeys().hasOnly([activityType])
+              && eventId is string
+              && eventId.size() > 0
+              && eventId != oldData.lastEventIds[activityType]
+              && validLearningActivityEventAfter(
+                uid,
+                dayId,
+                eventId,
+                activityType
+              );
+    }
+
+    function validLearningActivityEventCreate(uid, dayId, eventId) {
+          let data = request.resource.data;
+          let dayPath = /databases/$(database)/documents/users/$(uid)/learningActivity/$(dayId);
+          return data.keys().hasOnly(['type', 'createdAt'])
+              && data.keys().hasAll(['type', 'createdAt'])
+              && isLearningActivityType(data.type)
+              && data.createdAt == request.time
+              && existsAfter(dayPath)
+              && getAfter(dayPath).data.lastEventIds[data.type] == eventId
+              && getAfter(dayPath).data.updatedAt == request.time;
+    }
+
     match /skillGrowth/{uid}/attempts/{attemptId} {
       allow read: if signedIn()
           && (
@@ -718,6 +924,37 @@ service cloud.firestore {
           && request.resource.data.role == resource.data.role;
 
       allow delete: if false;
+
+      match /learningActivity/{dayId} {
+        allow get, list: if canReadLearningActivity(uid);
+
+        allow create: if isStudent()
+            && request.auth.uid == uid
+            && validLearningActivityCreate(uid, dayId);
+
+        allow update: if isStudent()
+            && request.auth.uid == uid
+            && validLearningActivityShape(dayId, request.resource.data)
+            && request.resource.data.date == resource.data.date
+            && (
+              validLearningActivityIncrement(uid, dayId, 'studyPractice')
+              || validLearningActivityIncrement(uid, dayId, 'skillTest')
+              || validLearningActivityIncrement(uid, dayId, 'reverseViva')
+              || validLearningActivityIncrement(uid, dayId, 'beyondCoding')
+              || validLearningActivityIncrement(uid, dayId, 'projectViva')
+            );
+
+        allow delete: if false;
+
+        match /events/{eventId} {
+          allow get: if signedIn() && request.auth.uid == uid;
+          allow list: if false;
+          allow create: if isStudent()
+              && request.auth.uid == uid
+              && validLearningActivityEventCreate(uid, dayId, eventId);
+          allow update, delete: if false;
+        }
+      }
     }
 
     match /testResults/{resultId} {

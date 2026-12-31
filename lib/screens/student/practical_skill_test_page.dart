@@ -10,10 +10,12 @@ import '../../data/practical_tasks.dart';
 import '../../data/seed.dart';
 import '../../data/skills.dart';
 import '../../domain/proctoring_logic.dart';
+import '../../domain/learning_activity.dart';
 import '../../domain/test_logic.dart';
 import '../../models/test_evidence.dart';
 import '../../models/test_result.dart';
 import '../../services/growth_timeline_service.dart';
+import '../../services/learning_activity_service.dart';
 import '../../services/practical_runner.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
@@ -26,12 +28,14 @@ class PracticalSkillTestPage extends StatefulWidget {
     required this.test,
     required this.mcqScore,
     required this.mcqAnswers,
+    this.activityEventId,
     this.proctoring,
   });
 
   final McqSkillTest test;
   final int mcqScore;
   final List<String> mcqAnswers;
+  final String? activityEventId;
   final ProctoringSession? proctoring;
 
   @override
@@ -57,6 +61,8 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
   String _level = '';
   String? _error;
   String? _saveError;
+  late String _activityEventId;
+  DateTime? _activityOccurredAt;
 
   PracticalSkillTask get _task => _tasks[_taskIndex];
 
@@ -71,6 +77,9 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
   @override
   void initState() {
     super.initState();
+    _activityEventId =
+        widget.activityEventId ??
+        LearningActivityService.newEventId(LearningActivityType.skillTest);
     _tasks = practicalTaskSets[widget.test.skill]!;
     _latestRuns = List<PracticalRunResult?>.filled(_tasks.length, null);
     _draftCode = _tasks.map((task) => task.starterCode).toList();
@@ -238,6 +247,7 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
       return;
     }
 
+    _activityOccurredAt ??= DateTime.now();
     _practicalScore = ((_passedCount / _testCount) * 100).round();
     _totalScore = calculatePracticalSkillTestScore(
       mcqScore: widget.mcqScore,
@@ -311,6 +321,12 @@ class _PracticalSkillTestPageState extends State<PracticalSkillTestPage> {
         }
       }
       await batch.commit();
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.skillTest,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
       if (!mounted) {
         return;
       }

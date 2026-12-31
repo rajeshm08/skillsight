@@ -8,8 +8,10 @@ import '../../data/practical_tasks.dart';
 import '../../data/seed.dart';
 import '../../data/skills.dart';
 import '../../domain/proctoring_logic.dart';
+import '../../domain/learning_activity.dart';
 import '../../domain/test_logic.dart';
 import '../../services/growth_timeline_service.dart';
+import '../../services/learning_activity_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import 'practical_skill_test_page.dart';
@@ -33,6 +35,8 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
   int _score = 0;
   String _level = '';
   String? _error;
+  late String _activityEventId;
+  DateTime? _activityOccurredAt;
 
   @override
   void initState() {
@@ -41,6 +45,10 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
   }
 
   void _reset() {
+    _activityOccurredAt = null;
+    _activityEventId = LearningActivityService.newEventId(
+      LearningActivityType.skillTest,
+    );
     _answers = List<int?>.filled(widget.test.questions.length, null);
     _showResult = false;
     _isReviewing = false;
@@ -57,6 +65,7 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
       });
       return;
     }
+    _activityOccurredAt ??= DateTime.now();
     final correct = _answers
         .asMap()
         .entries
@@ -83,6 +92,7 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
             mcqAnswers: _answers
                 .map((answer) => answer?.toString() ?? '')
                 .toList(),
+            activityEventId: _activityEventId,
           ),
         ),
       );
@@ -148,6 +158,12 @@ class _McqSkillTestPageState extends State<McqSkillTestPage> {
         }
       }
       await batch.commit();
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.skillTest,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
       if (!mounted) {
         return;
       }

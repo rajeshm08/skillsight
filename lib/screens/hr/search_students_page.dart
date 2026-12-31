@@ -12,6 +12,7 @@ import '../../services/browser_navigation.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/achievement_proof_section.dart';
+import '../../widgets/learning_activity_graph.dart';
 import '../../widgets/beyond_coding_section.dart';
 import '../../widgets/growth_timeline.dart';
 import '../../widgets/hr_student_insights.dart';
@@ -440,6 +441,10 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
             const SizedBox(height: 16),
             GrowthTimeline(uid: widget.student.uid, isHrView: true),
             const SizedBox(height: 16),
+            if (widget.student.hrVisible) ...[
+              LearningActivityGraph(uid: widget.student.uid),
+              const SizedBox(height: 16),
+            ],
             if (widget.student.projects.isNotEmpty)
               SectionCard(
                 title: 'Projects',

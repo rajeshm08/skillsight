@@ -21,6 +21,13 @@ abstract final class AppColors {
   static const codeSurface = Color(0xFF171433);
   static const primarySoft = Color(0xFFF0EEFC);
   static const shadow = Color(0x0B1C1A33);
+  static List<Color> get activityLevels => <Color>[
+    border,
+    pass.withValues(alpha: 0.16),
+    pass.withValues(alpha: 0.36),
+    pass.withValues(alpha: 0.62),
+    pass,
+  ];
 }
 
 abstract final class AppTextStyles {

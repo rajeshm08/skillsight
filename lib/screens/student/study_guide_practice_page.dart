@@ -1,10 +1,13 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../domain/learning_activity.dart';
 import '../../domain/study_guide_practice.dart';
 import '../../models/app_user.dart';
 import '../../services/ai_service.dart';
+import '../../services/learning_activity_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_widgets.dart';
 import '../../widgets/page_state.dart';
@@ -41,10 +44,15 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
   String? _loadError;
   String? _progressError;
   StudyGuideTopicProgress? _completedProgress;
+  late final String _activityEventId;
+  DateTime? _activityOccurredAt;
 
   @override
   void initState() {
     super.initState();
+    _activityEventId = LearningActivityService.newEventId(
+      LearningActivityType.studyPractice,
+    );
     _loadQuestions();
   }
 
@@ -134,6 +142,7 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
   }
 
   Future<void> _finishPractice() async {
+    _activityOccurredAt ??= DateTime.now();
     final score =
         _answers.where((answer) => answer != null).indexed.where((entry) {
           return entry.$2 == _questions[entry.$1].answerIndex;
@@ -164,6 +173,27 @@ class _StudyGuidePracticePageState extends State<StudyGuidePracticePage> {
         setState(() {
           _progressError =
               'Your practice finished, but progress could not be saved.';
+        });
+      }
+    }
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) {
+        throw StateError('You must be signed in to record learning activity.');
+      }
+      await LearningActivityService().recordEvent(
+        uid: uid,
+        type: LearningActivityType.studyPractice,
+        eventId: _activityEventId,
+        occurredAt: _activityOccurredAt,
+      );
+    } catch (error, stackTrace) {
+      logPageError('Save Study Guide activity', error, stackTrace);
+      if (mounted) {
+        setState(() {
+          _progressError = _progressError == null
+              ? 'Your practice finished, but its activity could not be saved.'
+              : 'Your practice finished, but progress and activity could not be saved.';
         });
       }
     } finally {

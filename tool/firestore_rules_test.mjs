@@ -396,6 +396,128 @@ test('growth history is immutable and visible only to its owner or visible-stude
   await assertFails(deleteDoc(attemptRef));
 });
 
+test('learning activity is owner-written, retry-safe, and visible only to opted-in HR', async () => {
+  const runId = randomUUID();
+  const studentId = `activity-student-${runId}`;
+  const hiddenStudentId = `activity-hidden-${runId}`;
+  const otherStudentId = `activity-other-${runId}`;
+  const hrId = `activity-hr-${runId}`;
+  const dayId = new Date().toISOString().slice(0, 10);
+  const eventId = `studyPractice_${runId}`;
+
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', studentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hiddenStudentId), {
+      role: 'student',
+      hrVisible: false,
+    });
+    await setDoc(doc(db, 'users', otherStudentId), {
+      role: 'student',
+      hrVisible: true,
+    });
+    await setDoc(doc(db, 'users', hrId), { role: 'hr' });
+  });
+
+  const studentDb = environment.authenticatedContext(studentId).firestore();
+  const otherDb = environment.authenticatedContext(otherStudentId).firestore();
+  const hrDb = environment.authenticatedContext(hrId).firestore();
+  const dayRef = doc(
+    studentDb,
+    'users',
+    studentId,
+    'learningActivity',
+    dayId,
+  );
+  const eventRef = doc(dayRef, 'events', eventId);
+  const initialDay = {
+    date: dayId,
+    studyPractice: 1,
+    skillTest: 0,
+    reverseViva: 0,
+    beyondCoding: 0,
+    projectViva: 0,
+    lastEventIds: {
+      studyPractice: eventId,
+      skillTest: '',
+      reverseViva: '',
+      beyondCoding: '',
+      projectViva: '',
+    },
+    updatedAt: serverTimestamp(),
+  };
+  const firstWrite = writeBatch(studentDb);
+  firstWrite.set(eventRef, {
+    type: 'studyPractice',
+    createdAt: serverTimestamp(),
+  });
+  firstWrite.set(dayRef, initialDay);
+  await assertSucceeds(firstWrite.commit());
+  await assertSucceeds(getDoc(dayRef));
+  await assertSucceeds(getDocs(collection(studentDb, 'users', studentId, 'learningActivity')));
+
+  const retakeId = `skillTest_${runId}`;
+  const retake = writeBatch(studentDb);
+  retake.set(doc(dayRef, 'events', retakeId), {
+    type: 'skillTest',
+    createdAt: serverTimestamp(),
+  });
+  retake.update(dayRef, {
+    skillTest: 1,
+    lastEventIds: {
+      studyPractice: eventId,
+      skillTest: retakeId,
+      reverseViva: '',
+      beyondCoding: '',
+      projectViva: '',
+    },
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(retake.commit());
+
+  const invalidDirectWrite = writeBatch(studentDb);
+  invalidDirectWrite.update(dayRef, {
+    studyPractice: 2,
+    updatedAt: serverTimestamp(),
+  });
+  await assertFails(invalidDirectWrite.commit());
+  await assertFails(
+    setDoc(doc(dayRef, 'events', `orphan_${runId}`), {
+      type: 'reverseViva',
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    setDoc(doc(dayRef, 'events', eventId), {
+      type: 'studyPractice',
+      createdAt: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    getDoc(
+      doc(
+        otherDb,
+        'users',
+        studentId,
+        'learningActivity',
+        dayId,
+      ),
+    ),
+  );
+  await assertSucceeds(
+    getDocs(collection(hrDb, 'users', studentId, 'learningActivity')),
+  );
+  await assertFails(
+    getDocs(
+      collection(hrDb, 'users', hiddenStudentId, 'learningActivity'),
+    ),
+  );
+  await assertFails(deleteDoc(dayRef));
+});
+
 test('Project Viva results contain only scores and are visible to opted-in HR', async () => {
   const runId = randomUUID();
   const studentId = `viva-student-${runId}`;
